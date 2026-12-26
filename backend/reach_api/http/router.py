@@ -1,0 +1,38 @@
+from fastapi import APIRouter, Depends, Request, Response
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.responses import JSONResponse
+
+from reach_api.http.accounts import router as accounts_router
+from reach_api.http.auth import require_permission, router as auth_router
+from reach_api.http.errors import DatabaseUnavailable, error
+from reach_api.identity.permissions import Permission
+from reach_api.persistence.models import Account
+
+router = APIRouter(prefix="/api/v1")
+router.include_router(auth_router)
+router.include_router(accounts_router)
+
+
+@router.get("/account/admin-check", dependencies=[Depends(require_permission(Permission.ADMIN_CHECK))])
+def admin_check(response: Response) -> dict[str, bool]:
+    response.headers["Cache-Control"] = "no-store"
+    return {"authorized": True}
+
+
+@router.get("/health/live")
+def liveness() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/health/ready", response_model=None)
+def readiness(request: Request) -> dict[str, str] | JSONResponse:
+    engine = request.app.state.engine
+    if engine is None:
+        raise DatabaseUnavailable
+    try:
+        with engine.connect() as connection:
+            connection.execute(select(Account.id).limit(0))
+    except SQLAlchemyError:
+        return error(request, 503, "service_unavailable", "The service is temporarily unavailable.")
+    return {"status": "ready"}

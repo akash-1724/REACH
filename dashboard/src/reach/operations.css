@@ -1,0 +1,220 @@
+:root {
+  --background: #f2f6f7;
+  --foreground: #132735;
+  --primary: #08776e;
+  --primary-foreground: #fff;
+  --muted: #eef3f5;
+  --muted-foreground: #536879;
+  --accent: #e6f3f1;
+  --accent-foreground: #155c57;
+  --secondary: #edf3f4;
+  --secondary-foreground: #314854;
+  --border: #dce6e8;
+  --input: #d5e2e5;
+  --ring: #319a92;
+  --sidebar: #102b3b;
+  --sidebar-foreground: #f4f9fc;
+  --sidebar-accent: #214555;
+  --sidebar-accent-foreground: #f4fbfb;
+  --sidebar-border: #274353;
+  --sidebar-ring: #64c9bc;
+}
+.dark {
+  --background: #111e28;
+  --foreground: #f0f7fa;
+  --card: #192c39;
+  --card-foreground: #f0f7fa;
+  --popover: #203440;
+  --popover-foreground: #f0f7fa;
+  --primary: #78d8c9;
+  --primary-foreground: #102b3b;
+  --muted: #263a47;
+  --muted-foreground: #afd0da;
+  --secondary: #28434d;
+  --secondary-foreground: #d6edee;
+  --accent: #284b51;
+  --accent-foreground: #d6f8f2;
+  --border: #344b58;
+  --input: #47616d;
+  --sidebar: #102532;
+  --sidebar-accent: #244656;
+  --sidebar-accent-foreground: #f4fbfb;
+}
+.reach-shell > [data-slot="sidebar"] [data-active="true"] {
+  box-shadow: inset 2px 0 #67d0bd;
+}
+.reach-brand {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #83dfcb;
+  color: #113744;
+}
+.reach-shell [data-collapsible="icon"] .reach-brand {
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+}
+.reach-topbar {
+  position: sticky;
+  z-index: 12;
+  top: 0;
+  height: 58px;
+  padding-inline: clamp(12px, 2.2vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.reach-main {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 26px clamp(14px, 2.3vw, 34px) 35px;
+}
+.reach-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 21px;
+}
+.reach-panel,
+.reach-metric {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px #163b4410;
+}
+.reach-metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-auto-rows: min-content;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(12px, 1.25vw, 17px);
+}
+.reach-metric > strong,
+.reach-metric > span:last-child {
+  grid-column: 1 / -1;
+}
+.reach-metric-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.reach-metric > .reach-metric-icon {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.reach-metric > strong {
+  grid-row: 2;
+}
+.reach-tone-teal {
+  background: #dcf3ed;
+  color: #08665c;
+}
+.reach-tone-rose {
+  background: #ffe9e7;
+  color: #aa3835;
+}
+.reach-tone-blue {
+  background: #e6f0f9;
+  color: #245c80;
+}
+.reach-tone-amber {
+  background: #fff1dc;
+  color: #89540e;
+}
+.reach-command-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1130px) {
+  .reach-command-grid {
+    grid-template-columns: minmax(0, 1.85fr) minmax(275px, 1fr);
+  }
+}
+.reach-queue-row {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  border-left: 3px solid transparent;
+  padding: 12px 14px 12px 11px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.reach-queue-row:hover,
+.reach-queue-row[aria-pressed="true"] {
+  background: var(--accent);
+}
+.reach-queue-row[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+.reach-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  padding: 3px 7px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.reach-priority span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.reach-priority-critical {
+  color: #9c2f35;
+  background: #ffebeb;
+}
+.reach-priority-high {
+  color: #8c4f0c;
+  background: #fff0da;
+}
+.reach-priority-moderate {
+  color: #355d7b;
+  background: #eaf3fa;
+}
+.reach-count {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 650;
+}
+@media (max-width: 480px) {
+  .reach-main {
+    padding-top: 20px;
+  }
+  .reach-metric {
+    gap: 6px;
+  }
+  .reach-metric-icon {
+    width: 27px;
+    height: 27px;
+  }
+  .reach-metric-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+}
