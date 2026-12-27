@@ -67,7 +67,35 @@ The administrator API is under `/api/v1/admin/users`; the signed-in profile is `
 
 Migrate existing local synthetic databases with `uv run --locked alembic upgrade head` before starting the updated backend. The additive account-profile migration preserves accounts and sessions. It does not invent historical timestamps: unknown timestamps are displayed as unavailable. Downgrading that revision drops the new profile and timestamp fields, so test downgrade only on a disposable copy.
 
-**User and role management verification (2026-12-26, local date):** 42 Pytest cases passed against disposable PostgreSQL 18 (one dependency deprecation warning, no skips); 20 Vitest cases and all 3 Chromium Playwright cases passed; the dashboard production build and strict validation for both OpenSpec changes passed. Coverage includes the migration round trip, overlapping CLI/API administrator mutations, permission and session checks, and browser account creation, stale profile edit/reload and password change against the real Vite/FastAPI/PostgreSQL stack. Verification used existing local dependency installations. No final-phase security control was completed or verified.
+**User and role management verification (2026-12-27, local date):** 44 Pytest cases passed against disposable PostgreSQL 18 (one test-client dependency deprecation warning, no skips); 20 Vitest cases and all 4 Chromium Playwright cases passed. The dashboard production build and strict OpenSpec validation for both changes passed. All 21 user and role management acceptance scenarios have direct test evidence. The regression run includes UUID-stable pagination across identical display names, an administrator resetting an active account (existing sessions revoked, old password rejected, replacement password accepted), and cancelling then confirming an account deactivation through the live dashboard with success feedback and persisted status. Verification used existing local dependency installations and synthetic data on loopback. No final-phase security control was completed or verified.
+
+### SOS intake and incidents (synthetic loopback only)
+
+Use disposable PostgreSQL and apply `alembic upgrade head` before exercising this change. `0003_sos_cases` adds the case and reporting tables; downgrading to `0002_account_profile` deletes SOS reports, receipts, scopes and case history. Test rollback only on a disposable copy. The browser harness seeds two coordinators in separate record scopes. An identity administrator is not an incident reader, and an unlinked caregiver cannot report against another household.
+
+The browser harness enables coordinator-only **Synthetic SOS** with `REACH_ENABLE_SYNTHETIC_SOS=true`. It is disabled by default. The ordinary `POST /api/v1/sos/messages` uses the same service as `POST /api/v1/sos/synthetic/messages`; the latter marks server-attributed synthetic provenance. Scope bindings come from controlled fixtures, not a client-supplied record or a public scope-edit endpoint.
+
+For example, a version-one synthetic message has this shape (generate fresh UUIDs before use; keep the same envelope when retrying):
+
+```json
+{
+  "schema_version": 1,
+  "report_id": "1809b09f-1f39-4487-93a3-c0aca704b216",
+  "message_id": "681a7fbf-5e41-4cea-9da0-ac8ab8100698",
+  "report_version": 1,
+  "created_at": "2026-12-27T09:30:00Z",
+  "payload": {
+    "description": "Synthetic test submission",
+    "categories": ["medical_assistance", "evacuation"],
+    "people_count": 2,
+    "location": {"latitude": 9.97, "longitude": 76.28, "confirmed": true}
+  }
+}
+```
+
+The receipt contains `message_id`, `report_id`, `report_version`, `case_id`, `case_version`, and `received_at`. `201` means a committed new revision; `200` on an exact authorized replay returns the original receipt. A correction requires a fresh message ID, the next report version and `expected_case_version`. A `409` conflict is not a receipt and does not overwrite the accepted snapshot. Creation time is reported by the sender; receipt time comes from the server. `/api/v1/incidents` lists only in-scope cases; `/api/v1/incidents/{id}` includes current and original reports and case history. Receipt does not imply team acceptance or rescue progress, and manually reported categories are not coordinator-verified needs. Android, AI, rescue transitions and the four authentication security gates remain out of scope.
+
+**SOS verification (2026-12-27, local date):** 59 PostgreSQL-backed Pytest, 24 Vitest and 5 Chromium Playwright tests passed, together with the dashboard production build and strict OpenSpec validation. A separate smoke check restarted the real FastAPI process and recovered the same accepted receipt and original provenance from PostgreSQL. Coverage includes an injected pre-commit failure with full rollback, concurrent retries, stale corrections, and scope isolation through the live dashboard. Pytest emitted one test-client deprecation warning and the dashboard build emitted a chunk-size advisory.
 
 ### Backend tests
 
