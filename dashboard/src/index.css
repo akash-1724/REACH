@@ -49,13 +49,13 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
+    --background: #f7f7fb;
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
+    --primary: #6445ce;
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
@@ -67,30 +67,30 @@
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
     --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
+    --chart-1: #7353dc;
+    --chart-2: #2d9c7c;
+    --chart-3: #b8bbcb;
+    --chart-4: #cdc0f6;
+    --chart-5: #554199;
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
+    --sidebar: #fff;
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-accent: #eee9fd;
+    --sidebar-accent-foreground: #5030ac;
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
+    --background: #15141d;
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: #201e2b;
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
+    --primary: #b8a4ff;
     --primary-foreground: oklch(0.205 0 0);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
@@ -102,17 +102,17 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
+    --chart-1: #7353dc;
+    --chart-2: #2d9c7c;
+    --chart-3: #b8bbcb;
+    --chart-4: #cdc0f6;
+    --chart-5: #554199;
+    --sidebar: #201e2b;
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-accent: #342850;
+    --sidebar-accent-foreground: #d6caff;
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
 }
@@ -128,3 +128,14 @@
     @apply font-sans;
     }
 }
+
+.account-workflows h1 { @apply mb-4 text-2xl font-semibold; }
+.account-workflows h2 { @apply my-3 text-lg font-semibold; }
+.account-workflows form, .account-workflows dl { @apply my-4 grid max-w-xl gap-3; }
+.account-workflows label { @apply grid gap-1; }
+.account-workflows input, .account-workflows select { @apply rounded-md border bg-background px-3 py-2; }
+.account-workflows button:not([data-slot]) { @apply m-1 rounded-md border bg-background px-3 py-2 text-sm hover:bg-muted disabled:opacity-50; }
+.account-workflows table { @apply my-4 block w-full overflow-x-auto text-left text-sm; }
+.account-workflows th, .account-workflows td { @apply border-b px-3 py-2; }
+.account-workflows [role=dialog] { @apply my-4 rounded-lg border bg-card p-4 shadow-lg; }
+.account-workflows [role=alert] { @apply my-3 text-destructive; }
