@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, func, text
+from sqlalchemy import JSON, CheckConstraint, Float, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import DateTime
 
@@ -29,6 +29,123 @@ class Account(Base):
     display_name: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column("modified_at", DateTime(timezone=True), server_default=func.now())
+
+
+class RecordScope(Base):
+    __tablename__ = "record_scope"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+
+
+class Household(Base):
+    __tablename__ = "household"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    scope_id: Mapped[UUID] = mapped_column(ForeignKey("record_scope.id"), index=True)
+    label: Mapped[str | None] = mapped_column(String(100))
+
+
+class HouseholdMember(Base):
+    __tablename__ = "household_member"
+
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("household.id"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("account.id"), primary_key=True)
+
+
+class CoordinatorScope(Base):
+    __tablename__ = "coordinator_scope"
+
+    scope_id: Mapped[UUID] = mapped_column(ForeignKey("record_scope.id"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("account.id"), primary_key=True)
+
+
+class Incident(Base):
+    __tablename__ = "incident"
+    __table_args__ = (CheckConstraint("case_version >= 1", name="incident_case_version"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    scope_id: Mapped[UUID] = mapped_column(ForeignKey("record_scope.id"), index=True)
+    case_version: Mapped[int] = mapped_column(server_default=text("1"))
+    delivery_status: Mapped[str] = mapped_column(String(32), server_default=text("'received'"))
+    team_acceptance_status: Mapped[str] = mapped_column(String(32), server_default=text("'not_assigned'"))
+    rescue_progress_status: Mapped[str] = mapped_column(String(32), server_default=text("'not_started'"))
+
+
+class SourceReport(Base):
+    __tablename__ = "source_report"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("household.id"), index=True)
+    incident_id: Mapped[UUID] = mapped_column(ForeignKey("incident.id"), index=True)
+    reporter_id: Mapped[UUID] = mapped_column(ForeignKey("account.id"))
+
+
+class SourceReportRevision(Base):
+    __tablename__ = "source_report_revision"
+    __table_args__ = (
+        UniqueConstraint("report_id", "report_version", name="source_report_revision_version"),
+        CheckConstraint("report_version >= 1", name="source_report_revision_positive_version"),
+        CheckConstraint("people_count > 0", name="source_report_revision_people_count"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    report_id: Mapped[UUID] = mapped_column(ForeignKey("source_report.id"))
+    report_version: Mapped[int] = mapped_column()
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("account.id"))
+    channel: Mapped[str] = mapped_column(String(32))
+    is_synthetic: Mapped[bool] = mapped_column(server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    distress_description: Mapped[str] = mapped_column(Text)
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    location_label: Mapped[str | None] = mapped_column(String(200))
+    household_label: Mapped[str | None] = mapped_column(String(100))
+    contact: Mapped[str | None] = mapped_column(String(200))
+    people_count: Mapped[int] = mapped_column()
+
+
+class IntakeMessage(Base):
+    __tablename__ = "intake_message"
+    __table_args__ = (
+        UniqueConstraint("report_id", "report_version", name="intake_message_report_version"),
+        ForeignKeyConstraint(["report_id", "report_version"], ["source_report_revision.report_id", "source_report_revision.report_version"], name="intake_message_revision_fk"),
+        CheckConstraint("report_version >= 1 AND accepted_case_version >= 1", name="intake_message_positive_versions"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    report_id: Mapped[UUID] = mapped_column(ForeignKey("source_report.id"))
+    report_version: Mapped[int] = mapped_column()
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("account.id"))
+    normalized_envelope: Mapped[dict] = mapped_column(JSON)
+    case_id: Mapped[UUID] = mapped_column(ForeignKey("incident.id"))
+    accepted_case_version: Mapped[int] = mapped_column()
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class NeedSnapshot(Base):
+    __tablename__ = "need_snapshot"
+    __table_args__ = (UniqueConstraint("revision_id", "category", "confirmation", name="need_snapshot_unique"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    revision_id: Mapped[UUID] = mapped_column(ForeignKey("source_report_revision.id"), index=True)
+    category: Mapped[str] = mapped_column(String(64))
+    confirmation: Mapped[str] = mapped_column(String(32), server_default=text("'reporter_confirmed'"))
+
+
+class CaseEvent(Base):
+    __tablename__ = "case_event"
+    __table_args__ = (Index("case_event_incident_time", "incident_id", "occurred_at", "id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    incident_id: Mapped[UUID] = mapped_column(ForeignKey("incident.id"))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("account.id"))
+    event_type: Mapped[str] = mapped_column(String(32))
+    reason: Mapped[str | None] = mapped_column(String(100))
+    report_version: Mapped[int | None] = mapped_column()
+    case_version: Mapped[int] = mapped_column()
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class BootstrapState(Base):

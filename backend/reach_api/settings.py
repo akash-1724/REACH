@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     bind_port: int = Field(default=8000, ge=1, le=65535)
     browser_origin: str = "https://localhost"
     insecure_loopback: bool = False
+    enable_synthetic_sos: bool = False
     database_url: SecretStr | None = None
     session_idle_seconds: int = Field(default=1800, ge=1, le=86400)
     session_absolute_seconds: int = Field(default=28800, ge=1, le=604800)

@@ -6,6 +6,7 @@ import { currentUser, login, logout, type Principal } from "./auth-api"
 import { SignIn } from "./sign-in"
 import { ProfilePage } from "./profile"
 import { UsersPage, CreateUserPage, UserDetailPage } from "./user-management"
+import { IncidentDirectory, IncidentDetail, SyntheticSOS } from "./live-incidents"
 
 type SessionState =
   | { kind: "checking" }
@@ -91,6 +92,8 @@ export function AuthenticatedDashboard() {
   const { principal } = state
   const canListUsers = principal.permissions.includes("account:list-users")
   const canManageUsers = principal.permissions.includes("account:manage-users")
+  const canReadIncidents = principal.permissions.includes("incident:read")
+  const canSynthetic = principal.permissions.includes("sos:synthetic")
   function handleUnauthorized(status: number) {
     if (status === 401) setState({ kind: "signed-out" })
     else {
@@ -108,6 +111,7 @@ export function AuthenticatedDashboard() {
             <nav aria-label="Dashboard navigation" className="mt-4 flex flex-wrap gap-4 md:flex-col">
               <Link to="/dashboard">Overview</Link>
               <Link to="/dashboard/profile">My profile</Link>
+              {canReadIncidents && <Link to="/dashboard/incidents">Incidents</Link>}
               {canListUsers && <Link to="/dashboard/users">Users</Link>}
             </nav>
           </aside>
@@ -136,6 +140,9 @@ export function AuthenticatedDashboard() {
             </ul>
           </section>
           </>} />
+          <Route path="incidents" element={canReadIncidents ? <IncidentDirectory canSynthetic={canSynthetic} /> : <Navigate to="/dashboard" replace />} />
+          <Route path="incidents/synthetic" element={canReadIncidents && canSynthetic ? <SyntheticSOS /> : <Navigate to="/dashboard" replace />} />
+          <Route path="incidents/:id" element={canReadIncidents ? <IncidentDetail /> : <Navigate to="/dashboard" replace />} />
           <Route path="profile" element={<ProfilePage onUnauthorized={handleUnauthorized} onPasswordChanged={() => setState({ kind: "signed-out" })} />} />
           <Route path="users" element={canListUsers ? <UsersPage onUnauthorized={handleUnauthorized} onCreate={() => navigate("/dashboard/users/new")} onSelectUser={(id) => navigate(`/dashboard/users/${encodeURIComponent(id)}`)} /> : <Navigate to="/dashboard" replace />} />
           <Route path="users/new" element={canManageUsers ? <CreateUserPage onUnauthorized={handleUnauthorized} onCancel={() => navigate("/dashboard/users")} onCreated={(user) => navigate(`/dashboard/users/${encodeURIComponent(user.id)}`)} /> : <Navigate to="/dashboard" replace />} />

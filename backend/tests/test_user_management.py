@@ -3,6 +3,8 @@
 Run with tests/run_postgres.py; migrated_db refuses non-test database names and
 creates a separate schema for each test.
 """
+from uuid import UUID
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
@@ -119,6 +121,55 @@ def test_directory_filters_literal_search_pages_and_unknown_timestamps(setup_acc
         assert pages == ["page-a", "page-b"]
         for params in ({"search": "x" * 101}, {"page": 0}, {"page_size": 101}, {"sort": "password_hash"}, {"direction": "sideways"}, {"role": "invented"}):
             assert client.get(USERS, params=params).status_code == 422
+
+
+def test_directory_tied_display_names_paginate_by_uuid(setup_accounts):
+    engine, url, _, _ = setup_accounts
+    with client_for(url, login(engine, "demo-admin", ADMIN_PASSWORD)) as client:
+        created = []
+        for suffix in ("a", "b", "c", "d", "e"):
+            created.append(account(client.post(USERS, headers=HEADERS, json={
+                "username": f"tie-{suffix}", "display_name": "Unique Tied Display",
+                "role": "volunteer", "password": PASSWORD,
+            }), 201))
+        expected = sorted((item["id"] for item in created), key=UUID)
+        for _ in range(2):
+            found = []
+            for page in (1, 2, 3):
+                response = client.get(USERS, params={"search": "Unique Tied Display", "sort": "display_name", "direction": "asc", "page": page, "page_size": 2})
+                assert response.status_code == 200, response.text
+                result = response.json()
+                assert result["page"] == page and result["total"] == len(expected)
+                assert len(result["items"]) == (2 if page < 3 else 1)
+                assert all(item["display_name"] == "Unique Tied Display" for item in result["items"])
+                found.extend(item["id"] for item in result["items"])
+            assert found == expected
+
+
+def test_active_account_administrator_password_reset(setup_accounts):
+    engine, url, _, user = setup_accounts
+    old_tokens = [login(engine, "demo-user", PASSWORD) for _ in range(2)]
+    for token in old_tokens:
+        with client_for(url, token) as client:
+            assert client.get(PROFILE).status_code == 200
+    with client_for(url, login(engine, "demo-admin", ADMIN_PASSWORD)) as client:
+        before = account(client.get(f"{USERS}/{user}"))
+        assert before["active"] is True
+        response = client.post(f"{USERS}/{user}/password-reset", headers=HEADERS, json={"password": REPLACEMENT, "version": before["version"]})
+        reset = account(response)
+        assert reset["active"] is True and reset["version"] == before["version"] + 1
+        assert all(secret not in response.text for secret in (PASSWORD, REPLACEMENT, *old_tokens))
+    for token in old_tokens:
+        with client_for(url, token) as client:
+            assert client.get(PROFILE).status_code == 401
+    with client_for(url) as client:
+        rejected = client.post("/api/v1/auth/login", headers=HEADERS, json={"username": "demo-user", "password": PASSWORD})
+        assert rejected.status_code == 401 and "set-cookie" not in rejected.headers
+        assert PASSWORD not in rejected.text and REPLACEMENT not in rejected.text
+        authenticated = client.post("/api/v1/auth/login", headers=HEADERS, json={"username": "demo-user", "password": REPLACEMENT})
+        assert authenticated.status_code == 204
+        assert PASSWORD not in authenticated.text and REPLACEMENT not in authenticated.text
+        assert account(client.get(PROFILE))["id"] == user
 
 
 def test_self_profile_and_password_reauthentication(setup_accounts):

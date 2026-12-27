@@ -19,6 +19,50 @@ interface Account {
   version: number
 }
 
+test("administrator confirms an account status change", async ({ page }) => {
+  const username = `e2e-confirm-${randomUUID().slice(0, 12)}`
+  await page.goto("/dashboard/users")
+  await page.getByLabel("Username").fill("synthetic-admin")
+  await page.getByLabel("Password", { exact: true }).fill(adminPassword)
+  await page.getByRole("button", { name: "Sign in" }).click()
+  await page.getByRole("link", { name: "Users", exact: true }).click()
+  await page.getByRole("button", { name: "Create account" }).click()
+  await page.getByLabel("Username", { exact: true }).fill(username)
+  await page.getByLabel("Display name", { exact: true }).fill("Confirmation target")
+  await page.getByLabel("Password", { exact: true }).fill(`initial-${randomUUID()}`)
+  const createResponse = page.waitForResponse((response) => new URL(response.url()).pathname === users && response.request().method() === "POST")
+  await page.getByRole("button", { name: "Create account" }).click()
+  const created = await createResponse
+  expect(created.status()).toBe(201)
+  const target = await created.json() as Account
+  expect(target).toMatchObject({ username, active: true })
+  const detail = `${users}/${target.id}`
+
+  await page.getByRole("link", { name: "Users", exact: true }).click()
+  await page.getByLabel("Search").fill(username)
+  await page.getByRole("button", { name: username, exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: `Deactivate account for ${username}` })
+  await page.getByRole("button", { name: "Deactivate account" }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+  expect(await (await page.request.get(detail)).json()).toMatchObject({ id: target.id, active: true, version: target.version })
+
+  await page.getByRole("button", { name: "Deactivate account" }).click()
+  await expect(dialog).toBeVisible()
+  const statusResponse = page.waitForResponse((response) => new URL(response.url()).pathname === `${detail}/status` && response.request().method() === "PATCH")
+  await dialog.getByRole("button", { name: "Confirm" }).click()
+  const changed = await statusResponse
+  expect(changed.status()).toBe(200)
+  expect(await changed.json()).toMatchObject({ id: target.id, active: false })
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole("status")).toHaveText("Account updated successfully.")
+  await expect(page.getByRole("button", { name: "Activate account" })).toBeVisible()
+  const persisted = await page.request.get(detail)
+  expect(persisted.status()).toBe(200)
+  expect(await persisted.json()).toMatchObject({ id: target.id, active: false })
+})
+
 test("real administrator and self-service account lifecycle", async ({ page, browser, request, baseURL }) => {
   if (!baseURL) throw new Error("Loopback Vite origin not configured")
   const headers = { Origin: baseURL }

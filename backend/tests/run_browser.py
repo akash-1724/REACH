@@ -11,11 +11,31 @@ from alembic import command
 from alembic.config import Config
 from pydantic import SecretStr
 from sqlalchemy import inspect
+from sqlalchemy.orm import Session
 
 from reach_api.identity.accounts import bootstrap, provision
 from reach_api.identity.credentials import MAX_PASSWORD_LENGTH
 from reach_api.identity.roles import Role
 from reach_api.persistence.database import database_engine, postgres_url
+from reach_api.persistence.models import CoordinatorScope, RecordScope
+
+
+def seed_sos_coordinators(engine, admin_password: str) -> dict[str, str]:
+    fixtures = {
+        "synthetic-coordinator": "REACH_E2E_COORDINATOR_PASSWORD",
+        "synthetic-coordinator-other": "REACH_E2E_OTHER_COORDINATOR_PASSWORD",
+    }
+    passwords = {}
+    for username, key in fixtures.items():
+        password = secrets.token_urlsafe(32)
+        coordinator_id = provision(engine, "synthetic-admin", admin_password, username, password, Role.DISASTER_COORDINATOR)
+        with Session(engine) as db, db.begin():
+            scope = RecordScope(name=username)
+            db.add(scope)
+            db.flush()
+            db.add(CoordinatorScope(scope_id=scope.id, user_id=coordinator_id))
+        passwords[key] = password
+    return passwords
 
 
 def main() -> int:
@@ -39,6 +59,7 @@ def main() -> int:
             command.upgrade(config, "head")
         bootstrap(engine, "synthetic-admin", admin_password)
         provision(engine, "synthetic-admin", admin_password, "synthetic-volunteer", user_password, Role.VOLUNTEER)
+        sos_passwords = seed_sos_coordinators(engine, admin_password)
     finally:
         engine.dispose()
 
@@ -59,6 +80,8 @@ def main() -> int:
         REACH_API_TARGET=f"http://127.0.0.1:{api_port}",
         REACH_BROWSER_ORIGIN=f"http://127.0.0.1:{web_port}",
         REACH_INSECURE_LOOPBACK="true",
+        REACH_ENABLE_SYNTHETIC_SOS="true",
+        **sos_passwords,
     )
     return subprocess.run(
         ["node", "node_modules/@playwright/test/cli.js", "test"],

@@ -118,8 +118,8 @@ export function ProfilePage({ onUnauthorized, onPasswordChanged }: {
     }
   }
 
-  return <main>
-    <h1>My profile</h1>
+  return <section aria-labelledby="profile-heading">
+    <h1 id="profile-heading">My profile</h1>
     {loading && <p role="status">Loading profile…</p>}
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -150,5 +150,5 @@ export function ProfilePage({ onUnauthorized, onPasswordChanged }: {
         <button type="submit" disabled={passwordBusy}>{passwordBusy ? "Changing password…" : "Change password"}</button>
       </form>
     </>}
-  </main>
+  </section>
 }

@@ -17,6 +17,9 @@ class Permission(StrEnum):
     EDIT_SELF = "account:edit-self"
     LIST_USERS = "account:list-users"
     MANAGE_USERS = "account:manage-users"
+    INCIDENT_READ = "incident:read"
+    SOS_SUBMIT = "sos:submit"
+    SOS_SYNTHETIC = "sos:synthetic"
 
 
 SELF_SERVICE = frozenset({Permission.READ_PROFILE, Permission.CHANGE_OWN_PASSWORD, Permission.EDIT_SELF})
@@ -24,7 +27,13 @@ ADMIN_PERMISSIONS = frozenset({Permission.ADMIN_CHECK, Permission.LIST_USERS, Pe
 
 
 def permissions_for_role(role: Role) -> frozenset[Permission]:
-    return SELF_SERVICE | ADMIN_PERMISSIONS if role == Role.ADMINISTRATOR else SELF_SERVICE
+    if role == Role.ADMINISTRATOR:
+        return SELF_SERVICE | ADMIN_PERMISSIONS
+    if role == Role.AFFECTED_INDIVIDUAL:
+        return SELF_SERVICE | {Permission.SOS_SUBMIT}
+    if role == Role.DISASTER_COORDINATOR:
+        return SELF_SERVICE | {Permission.INCIDENT_READ, Permission.SOS_SYNTHETIC}
+    return SELF_SERVICE
 
 
 class Principal(BaseModel):
