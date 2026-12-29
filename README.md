@@ -48,6 +48,17 @@ Readiness returns 503 if the database is not configured, unavailable, or the ide
 
 ### Provision local test accounts
 
+REACH supports seven roles: administrator, disaster coordinator, volunteer,
+rescue team, shelter manager, affected individual and authorised caregiver.
+`admin` and `coordinator` are example local usernames. An administrator
+manages accounts; a disaster coordinator works on incidents in assigned
+record scopes. Neither username nor password is installed by default.
+
+Sign in through the dashboard URL that matches `REACH_BROWSER_ORIGIN`.
+If you have more than one local instance running, first check
+`<dashboard-origin>/api/v1/health/ready`. A `503` means the instance
+is unavailable; check the API and database before retrying the password.
+
 After migrating an isolated database, run these commands from `backend/` in an interactive terminal. The bootstrap command works once. Later commands require the password of an active administrator. Passwords are requested through a hidden prompt; use randomly chosen throwaway passwords, never put them on the command line, and limit host and database access to developers authorized to manage the test instance.
 
 ```powershell
