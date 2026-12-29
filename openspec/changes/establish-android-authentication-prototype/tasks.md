@@ -4,9 +4,9 @@ Begin only after review and explicit approval to apply. Use the [design](design.
 
 ## 1. Workstation and foundation integration
 
-- [ ] 1.1 Recheck the inventory, configure session-local JBR and SDK paths and install only missing stable SDK tools and image after license review. Record `java -version`, SDK package revisions, ADB version and acceleration check in the setup guide.
-- [ ] 1.2 Create or reuse the selected AVD. Verify a clean boot, `adb devices -l`, boot completion and serial-specific commands from OpenCode. Document launch, stop and troubleshooting for limited RAM.
-- [ ] 1.3 Integrate foundation 1.1 in one Studio project. Check wrapper integrity, Kotlin DSL, catalog pins, Java/Kotlin target alignment, Compose and Room processing. Verify Studio sync, `gradlew.bat --version`, `:app:assembleDebug` and `:app:lintDebug`; document resolved versions and review any deviation.
+- [ ] 1.1 Recheck the inventory and configure session-local JBR and SDK paths. Install missing stable SDK Command-line Tools after license review and verify `sdkmanager.bat` and `avdmanager.bat` from OpenCode. Record Java, SDK, ADB and acceleration versions in the setup guide.
+- [ ] 1.2 Install the API 37 x86_64 emulator image if no suitable image exists. Create or reuse the AVD and verify boot completion, `adb devices -l` and serial-specific commands from OpenCode. Record the image revision and document launch, stop and troubleshooting for limited RAM.
+- [ ] 1.3 Integrate foundation 1.1 in one Studio project. Generate and check in the pinned Gradle wrapper and distribution checksum. Verify Studio sync, `gradlew.bat --version`, `:app:assembleDebug` and `:app:lintDebug` without relying on system Gradle. Check Kotlin DSL, catalog pins, Java/Kotlin target alignment, Compose and Room processing; document resolved versions and review any deviation.
 - [ ] 1.4 Exercise foundation 1.2 using configurable debug settings and `adb reverse`. Install the APK, launch the activity with ADB and reach FastAPI readiness from the emulator. Verify loopback-only binding and absence of development transport and secrets in release configuration. Document repeatable commands and teardown.
 
 ## 2. Session and network protection

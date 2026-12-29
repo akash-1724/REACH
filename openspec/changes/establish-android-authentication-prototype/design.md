@@ -44,7 +44,14 @@ These are proposed stable versions from published compatibility and repository m
 
 ### 2. Reproducible development environment
 
-After approval, install missing components through Studio or the stable SDK tools. Prefer `system-images;android-37.0;google_apis;x86_64` from the [image index](https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml). Create `REACH_API_37` with a compact phone profile, hardware acceleration and about 2 GiB guest RAM. Use a local checksum-verified Gradle distribution to generate the wrapper if Studio has not generated it. Keep SDK files, absolute paths, AVD data, signing material, evidence containing secrets and local settings out of Git.
+After approval, provision these prerequisites in the existing Android SDK and the one foundation project:
+
+1. **SDK Command-line Tools:** Install the stable package through Studio's SDK Manager if still missing so OpenCode can use `sdkmanager.bat` and `avdmanager.bat`. Verify both resolve from that SDK and confirm required licenses before installing packages.
+2. **Emulator system image:** Reuse a compatible installed image or install `system-images;android-37.0;google_apis;x86_64` from the [image index](https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml). The installed compile platform is separate from the image needed to boot the emulator.
+3. **Android Virtual Device:** Reuse a suitable API 37 x86_64 AVD or create `REACH_API_37` with a compact phone profile, hardware acceleration and about 2 GiB guest RAM. Substitute the actual AVD name in the launch command below if reusing one.
+4. **Gradle wrapper:** Generate the pinned wrapper in `android/` using Studio or a checksum-verified Gradle distribution. Commit `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` and `gradle/wrapper/gradle-wrapper.properties`, including the distribution SHA-256 in the properties file. Verify the wrapper runs with the bundled JDK without requiring a system Gradle installation.
+
+Keep SDK files, absolute paths, AVD data, signing material, evidence containing secrets and local settings out of Git.
 
 The following is the proposed operator sequence **after** provisioning. Resolve tools from `ANDROID_HOME` and `JAVA_HOME` in the terminal. Use the selected emulator serial, actual debug package and resolved launcher activity. Wait for `sys.boot_completed=1`; stop if the target is ambiguous.
 
