@@ -24,7 +24,8 @@ path in that row.
 
 - [Active UI roadmap](../openspec/changes/reach-ui-expansion/design.md):
   the shell/account work is implemented; Phase 2 incident work was archived;
-  Phase 3 verification and priority is implemented and open for review.
+  Phase 3 verification and priority was verified and archived, with its
+  specifications synced.
   Phase 4 overview work is planned.
 - [Google sign-in change](../openspec/changes/add-google-authentication/):
   implementation and synthetic verification are complete. Google is opt-in;

@@ -1,7 +1,7 @@
 # Phase 3 acceptance record
 
-Scope: [the four active delta specifications](../openspec/changes/add-verification-priority-and-alerts/specs/).
-This is a local, synthetic verification record. The change remains open for review.
+Scope: [the four archived delta specifications](../openspec/changes/archive/2026-12-29-add-verification-priority-and-alerts/specs/).
+This is a local, synthetic verification record. The change was archived after all 30 tasks were verified and the deltas were synced to the main specifications.
 
 **Final follow-up, 2026-12-29:** 91 PostgreSQL tests, 105 dashboard tests,
 14 Chromium journeys, ESLint, both TypeScript checks and the production

@@ -89,7 +89,7 @@ Migrate existing local synthetic databases with `uv run --locked alembic upgrade
 
 ### SOS intake and incidents (synthetic loopback only)
 
-#### Phase 3 coordinator review (open for review)
+#### Phase 3 coordinator review (verified and archived)
 
 **Local verification, 2026-12-29:** 91 disposable PostgreSQL tests, 105 dashboard tests and 14 Chromium journeys passed, including 60 narrow-screen dialog combinations. ESLint, TypeScript, production build and strict OpenSpec validation passed. Independent re-review cleared the follow-up fixes. Starlette warned about its TestClient dependency and Vite flagged a 676.76 kB main chunk. The [acceptance record](docs/phase3-verification.md) maps all 35 scenarios and documents the query profile and test limits.
 
@@ -101,7 +101,7 @@ Configure ordered urgency levels and positive follow-up, escalation and stale in
 
 The API checks follow-up deadlines on startup and every `REACH_FOLLOWUP_SWEEP_SECONDS` seconds (15 by default; 0 disables the periodic worker). This interval controls service polling only. If two checks are missed, the directory withholds the overdue count and rejects overdue filters until a fresh sweep succeeds. Review the recorded alerts and last successful sweep before acting.
 
-The `0007_policy_preview` migration follows `0006_coordinator_review`. Preview the impact before saving a policy. A changed command, version or impact requires another preview. See the [access matrix](docs/phase3-access.md), [review API](docs/phase3-api.md), [service and recovery guide](docs/phase3-service.md), [incident filters](docs/incident-api.md), [scenario evidence](docs/phase3-verification.md) and [active roadmap](openspec/changes/reach-ui-expansion/design.md). Keep Phase 3 open for review. Android, E5, DistilBERT and advanced security hardening remain deferred.
+The `0007_policy_preview` migration follows `0006_coordinator_review`. Preview the impact before saving a policy. A changed command, version or impact requires another preview. See the [access matrix](docs/phase3-access.md), [review API](docs/phase3-api.md), [service and recovery guide](docs/phase3-service.md), [incident filters](docs/incident-api.md), [scenario evidence](docs/phase3-verification.md) and [active roadmap](openspec/changes/reach-ui-expansion/design.md). Phase 3 was [archived](openspec/changes/archive/2026-12-29-add-verification-priority-and-alerts/) with all four specifications synced. Android, E5, DistilBERT and advanced security hardening remain deferred.
 
 **Phase 3 performance (2026-12-29).** The benchmark command below now covers five simultaneous coordinators, 100 unresolved synthetic cases in their shared scope and an unrelated case in another scope. One report entered through FastAPI with a controlled earlier service clock. A training policy and urgency decision made it overdue and escalated. Chromium checked the visible alert, escalation label, IDs and descriptions against the service. Three rounds produced 75 successful interactions under the 2,000 ms limit.
 

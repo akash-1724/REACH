@@ -79,7 +79,7 @@ The dashboard SHALL require `incident:read` for directory and detail routes. The
 - **AND** legacy `/dashboard/incidents` list, synthetic and detail bookmarks retain identifiers, query and fragment on canonical redirect.
 
 ### Requirement: Truthful summaries and elapsed time
-The service SHALL supply scoped counts independently of page size and a service observation time. Newly received SHALL count distinct cases first received during the displayed period. Waiting time SHALL be labelled with its reference and SHALL NOT restart on correction.
+The service SHALL supply scoped counts independently of page size and a service observation time. Newly received SHALL count distinct cases first received during the displayed period. Waiting time SHALL be labelled with its reference and SHALL NOT restart on correction. Initial review and overdue counts SHALL use authoritative review and follow-up records.
 
 #### Scenario: Inspecting newly received cases
 - **WHEN** a coordinator opens the directory without a date range
@@ -94,6 +94,12 @@ The service SHALL supply scoped counts independently of page size and a service 
 #### Scenario: A report is corrected
 - **WHEN** an accepted revision has a later receipt
 - **THEN** the directory distinguishes first receipt from latest update and shows elapsed time since first receipt at the service observation time, or Unknown for missing or inconsistent times.
+
+#### Scenario: Inspect initial review and overdue work
+- **WHEN** the coordinator selects Awaiting verification or Overdue
+- **THEN** the matching scoped results use the count's criteria and observation time, counting a shared case once for any member lacking an initial confirmation or correction, or once for its open overdue cycle respectively.
+- **AND** report-level source counts remain distinguishable from distinct-case counts; linked reports do not inflate queues, incident totals or resource demand.
+- **AND** subsequent reassessment is distinguishable from initial review; unavailable or partial results never imply zero.
 
 ### Requirement: Guarded coordinator intake
 Add Incident SHALL identify itself as synthetic before data entry and submission. It SHALL require incident read, synthetic submission permission, enabled synthetic intake and exactly one eligible scope for creation. The service SHALL derive actor, scope and synthetic provenance independently of reported source.
@@ -175,3 +181,28 @@ The workspace SHALL support keyboard and narrow-screen use, labelled loading, em
 #### Scenario: Narrow nested page
 - **WHEN** a keyboard user inspects detail or intake at 320, 360 or 390 CSS pixels wide
 - **THEN** breadcrumbs, title and account controls do not overlap, the page has no horizontal overflow, and focus remains visible through tabs, review, errors and confirmation dialogs.
+
+### Requirement: Connected incident decisions
+The directory SHALL support combined verification, confirmed urgency and overdue filters, show authoritative priority and verification labels and link permitted users between details, verification and alerts. Existing report search, receipts, aliases and separate operational states SHALL remain usable.
+
+#### Scenario: Inspect and return
+- **WHEN** a coordinator opens a filtered case, reviews a decision and returns
+- **THEN** the directory refreshes affected rows, counts and eligibility, retains applicable selection and filters, and explains changes in membership or queue position.
+- **AND** details distinguish reported and verified needs and show accessible decision, association, urgency, override and alert history without widening conflict-evidence access.
+
+#### Scenario: Restricted entry
+- **WHEN** a user lacks the required grant or an authoritative service is unavailable
+- **THEN** navigation, deep links and controls respect that restriction; service failure offers honest recovery and no placeholder action or fabricated result.
+- **AND** each action control requires its own grant independently of page access, with the service enforcing the same grant on submission.
+
+### Requirement: Responsive review and recovery
+Verification and alerts SHALL retain the incident workspace's default light appearance, dark and system choices, keyboard operation, accessible contrast, labelled states, voluntary draft protection and forced access clearing.
+
+#### Scenario: Desktop and mobile comparison
+- **WHEN** a keyboard or touch user compares evidence and confirms or cancels a decision at phone, intermediate or desktop widths
+- **THEN** source labels, changed fields, reasons, focus and actions remain visible in both themes without page overflow, clipped selections or colour-only cues.
+- **AND** each confirmation is keyboard reachable and cancellable at 320 and 390 CSS pixels in light and dark mode.
+
+#### Scenario: Failed or delayed response
+- **WHEN** a request fails or an older response arrives after filters or identity changed
+- **THEN** the view distinguishes loading, failure, stale authorised data and successful empty results, ignores superseded data and retains confirmed action receipts through transient refresh failures.
