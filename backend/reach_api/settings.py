@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     session_idle_seconds: int = Field(default=1800, ge=1, le=86400)
     session_absolute_seconds: int = Field(default=28800, ge=1, le=604800)
+    followup_sweep_seconds: int = Field(default=15, ge=0, le=86400)
 
     @model_validator(mode="after")
     def validate_session_lifetimes(self) -> "Settings":

@@ -6,6 +6,7 @@ from starlette.responses import JSONResponse
 from reach_api.http.accounts import router as accounts_router
 from reach_api.http.sos import router as sos_router
 from reach_api.http.incidents import router as incidents_router
+from reach_api.http.phase3 import router as phase3_router
 from reach_api.http.auth import require_permission, router as auth_router
 from reach_api.http.errors import DatabaseUnavailable, error
 from reach_api.identity.permissions import Permission
@@ -16,6 +17,7 @@ router.include_router(auth_router)
 router.include_router(accounts_router)
 router.include_router(sos_router)
 router.include_router(incidents_router)
+router.include_router(phase3_router)
 
 
 @router.get("/account/admin-check", dependencies=[Depends(require_permission(Permission.ADMIN_CHECK))])

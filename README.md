@@ -71,6 +71,69 @@ Migrate existing local synthetic databases with `uv run --locked alembic upgrade
 
 ### SOS intake and incidents (synthetic loopback only)
 
+#### Phase 3 coordinator review (open for review)
+
+**Local verification, 2026-12-29:** 91 disposable PostgreSQL tests, 105 dashboard tests and 14 Chromium journeys passed, including 60 narrow-screen dialog combinations. ESLint, TypeScript, production build and strict OpenSpec validation passed. Independent re-review cleared the follow-up fixes. Starlette warned about its TestClient dependency and Vite flagged a 676.76 kB main chunk. The [acceptance record](docs/phase3-verification.md) maps all 35 scenarios and documents the query profile and test limits.
+
+Use only synthetic records on loopback. Apply `alembic upgrade head` in the disposable database before starting the API. **Verification** (`/coordinator/verification`) and **Priority & Alerts** (`/coordinator/alerts`) use the signed-in coordinator’s record scope. A coordinator can review a source, record a reason and confirm or correct the verified needs independently of the reporter’s version. A clarification records a question for local follow-up. It does not send a message.
+
+Compare both originals before linking reports. Select the anchor explicitly and document why they describe one incident. The incident directory counts the group once; use a report ID to inspect an individual source. Household needs remain separate. Reversing a link preserves the originals and decisions. Review urgency and outstanding deadlines after membership changes. Earlier deadlines can reopen on reversal because a group follow-up alone cannot establish which households were reached.
+
+Configure ordered urgency levels and positive follow-up, escalation and stale intervals in minutes before relying on calculated priority. No operational thresholds are supplied. Queue time starts at the earliest service receipt in the group. Device time is informational. An overdue acknowledgement retains the condition. Escalation requests coordinator review without changing urgency; record a follow-up to schedule the next cycle. Neither action dispatches a team or resolves the case.
+
+The API checks follow-up deadlines on startup and every `REACH_FOLLOWUP_SWEEP_SECONDS` seconds (15 by default; 0 disables the periodic worker). This interval controls service polling only. If two checks are missed, the directory withholds the overdue count and rejects overdue filters until a fresh sweep succeeds. Review the recorded alerts and last successful sweep before acting.
+
+The `0007_policy_preview` migration follows `0006_coordinator_review`. Preview the impact before saving a policy. A changed command, version or impact requires another preview. See the [access matrix](docs/phase3-access.md), [review API](docs/phase3-api.md), [service and recovery guide](docs/phase3-service.md), [incident filters](docs/incident-api.md), [scenario evidence](docs/phase3-verification.md) and [active roadmap](openspec/changes/reach-ui-expansion/design.md). Keep Phase 3 open for review. Android, E5, DistilBERT and advanced security hardening remain deferred.
+
+**Phase 3 performance (2026-12-29).** The benchmark command below now covers five simultaneous coordinators, 100 unresolved synthetic cases in their shared scope and an unrelated case in another scope. One report entered through FastAPI with a controlled earlier service clock. A training policy and urgency decision made it overdue and escalated. Chromium checked the visible alert, escalation label, IDs and descriptions against the service. Three rounds produced 75 successful interactions under the 2,000 ms limit.
+
+| Interaction | Samples | Median | Maximum |
+|---|---:|---:|---:|
+| Category with delivery filter | 15 | 553.0 ms | 1,068.5 ms |
+| Add verification to those filters | 15 | 433.2 ms | 547.3 ms |
+| Open details and verify separate statuses | 15 | 555.6 ms | 603.5 ms |
+| Open verification queue | 15 | 703.5 ms | 822.4 ms |
+| Open priority queue with overdue escalation | 15 | 471.6 ms | 569.4 ms |
+
+The dedicated follow-up run peaked at 1,068.5 ms. The previous dedicated run peaked at 1,237.8 ms. In an earlier run overlapping the PostgreSQL and Chromium regressions, three category-filter interactions exceeded two seconds (maximum 2,403.8 ms). The dedicated runs do not establish a two-second guarantee under additional host load.
+
+Windows 11 build 26300, i7-11800H, 8 GB installed RAM, PostgreSQL 18.7 in Docker, Python 3.14.11, FastAPI 0.168.5, SQLAlchemy 2.1.10, Node 26.15.0, headless Chromium 158.0.8127.18 at 1280×720. Warm loopback UI to rendered result; excludes login, fixture setup, remote connectivity and larger workloads. The generated JSON under `dashboard/playwright-report/performance/` is replaced on each run.
+
+#### Phase 2 coordinator workspace
+
+Apply `0004_sos_metadata` and `0005_sos_conflict_evidence` with `alembic upgrade head`, then update the API before the dashboard. Keep `REACH_ENABLE_SYNTHETIC_SOS` disabled (the default) outside authorised synthetic exercises. For rollback, disable writes and keep the compatible API and migrations while v2 records exist. Downgrading can drop conflict evidence and revision metadata; test only on disposable copies. See the [incident API contract](docs/incident-api.md) for v1 compatibility, v2 fields and replay rules.
+
+Use **SOS & Incidents** at `/coordinator/incidents`. Filter by case/report ID, permitted location, reported category, first receipt (UTC), delivery, assignment and rescue. Select a row with its checkbox and follow its ID to inspect it. Filters and selection survive returning from detail in the same session. Private text stays in memory. **Newly received** uses the first accepted receipt, today in UTC unless filtered. The two date inputs include both displayed days; the service uses an exclusive upper bound. Time since first receipt is measured at the server observation time. Corrections do not restart it. Unsupported counts and decisions remain unavailable.
+
+**Add incident · Synthetic** requires an enabled channel and one authorised creation scope. Enter synthetic information only, confirm coordinates and review before submitting. A receipt confirms delivery only. After an uncertain result, retry the unchanged submission. Avoid starting a second report. Drafts and retry envelopes exist only in the current page session; they do not survive reload or forced sign-out. A rejected edit can be reviewed again. The original synthetic submitter can correct eligible reports with a reason. On conflict, reload and compare the accepted revision with the draft, then review again. Overview, Household, Assistance Needs and History separate source information, current reports, verified needs and events. No public intake, map picker, AI, operational assignment or resolution actions are enabled here.
+
+UI checks use `no-ai-design-slop` for hierarchy, `tailwindcss` for responsive layout, `beautiful-shadows` for the account menu, and `browser` and `workflow-progress-screenshots` for visual review. Representative WCAG contrast ratios calculated from the workspace tokens (light/dark): supporting text on selection 5.56/7.30, delivery badge 6.97/8.41, synthetic badge 7.12/8.76, input boundary against canvas/card 3.60/6.10 and focus outline on selection 4.75/5.62. The mobile header places breadcrumbs below the account controls.
+
+**Phase 2 verification (2026-12-28):** 71 disposable PostgreSQL tests, 76 dashboard tests and all 6 Chromium journeys passed. ESLint, type checking and production build passed. Vite reported a chunk-size advisory and Pytest reported a Starlette TestClient deprecation warning. The incident browser journey checks reviewed intake, exact replay, unrelated-scope isolation, search restoration, correction and conflict history. Regression tests include malformed detail refreshes and reuse of a rejected message ID with a corrected version. During conflict recovery, untouched fields adopt the latest revision; choose between competing edits and review again with a fresh message ID.
+
+After a record denial the dashboard clears the draft, detail and directory selection. **Try again** requires a fresh read. After a confirmed correction, **Retry loading incident** repeats only the read if the service is temporarily unavailable. History shows the attempted message ID, expected version, proposed categories and people count only to the original submitting coordinator while eligible to correct the case. Rejected text, contacts and coordinates are excluded.
+
+Choose **Appearance → Light, Dark or System** in the account menu. The selection persists across reloads. The directory combines unavailable counts in one notice and keeps the case ID visible during horizontal scrolling. Chromium checks the directory at 14 widths from 320 to 1920 CSS pixels, including the expanded sidebar at 1024 px. The screenshot run also captures 1024×800.
+
+The three Phase 1 follow-ups have regression coverage: `e2e/narrow-header.ts` checks focus, overlap and overflow on account creation, intake and detail at 320, 360 and 390 CSS pixels; `auth.spec.ts` and `sos-intake.spec.ts` exercise both sign-out controls with unsaved drafts; `live-incidents.test.tsx` and Chromium check rendered status labels. The former mobile header overlapped the account controls; the revised breadcrumb occupies its own row. Local evidence in `dashboard/playwright-report/qa/` includes `before-mobile.png`, `pass-mobile.png` (synthetic fixtures), and the live directory, selection, review and detail in both themes. Set `REACH_E2E_SOS_SCREENSHOTS=1` for the browser suite to regenerate the live captures at 1280×720 and 360×800. The wide desktop table scrolls within the results area; phones stack labelled fields. These checks cover Chromium and synthetic records only.
+
+#### Phase 2 performance check (SRS §5.1)
+
+From `backend` with Docker and the browser dependencies installed, run the separate benchmark:
+
+```powershell
+.\.venv\Scripts\python.exe tests/run_postgres.py .venv/Scripts/python.exe -m tests.run_browser --performance
+```
+
+Five separately authenticated coordinators share 100 current unresolved synthetic cases created through FastAPI in disposable PostgreSQL. These represent the active workload; the dashboard still has no authoritative active-case count. An extra case in another scope checks isolation. Three rounds start all five users together for each action. Timing runs from UI action through successful service response and correct rendered results. Every sample must finish within 2,000 ms.
+
+| Interaction | Samples | Median | Maximum |
+|---|---:|---:|---:|
+| Category filter, count and first page of IDs | 15 | 562.6 ms | 1,123.6 ms |
+| Open case and inspect separate statuses | 15 | 405.1 ms | 542.5 ms |
+
+2026-12-28: all 30 passed on Windows 11, Core i7-11800H, 8 GB RAM, Docker PostgreSQL 18.7 and headless Chromium 158 at 1280×720. Raw samples: `dashboard/playwright-report/performance/**/incident-performance.json`. This measures warm loopback interactions only; sign-in, cold starts, remote networks and larger workloads are outside this check.
+
 Use disposable PostgreSQL and apply `alembic upgrade head` before exercising this change. `0003_sos_cases` adds the case and reporting tables; downgrading to `0002_account_profile` deletes SOS reports, receipts, scopes and case history. Test rollback only on a disposable copy. The browser harness seeds two coordinators in separate record scopes. An identity administrator is not an incident reader, and an unlinked caregiver cannot report against another household.
 
 The browser harness enables coordinator-only **Synthetic SOS** with `REACH_ENABLE_SYNTHETIC_SOS=true`. It is disabled by default. The ordinary `POST /api/v1/sos/messages` uses the same service as `POST /api/v1/sos/synthetic/messages`; the latter marks server-attributed synthetic provenance. Scope bindings come from controlled fixtures, not a client-supplied record or a public scope-edit endpoint.
@@ -115,6 +178,8 @@ uv run --locked python tests/run_postgres.py .venv/Scripts/python.exe -m pytest
 - Stack: React, TypeScript, Vite, Tailwind CSS, and shadcn/ui (Radix, Nova)
 
 ### Setup
+
+At `/`, the public welcome page links to staff sign-in at `/login`. Use only provisioned synthetic accounts. After login, server permissions determine the landing page: coordinator overview, user management, or personal profile. Existing `/dashboard` bookmarks continue to work. The connection indicator checks API and database readiness independently of your session.
 
 From the repository root, run:
 

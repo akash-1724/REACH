@@ -55,15 +55,22 @@ def lock_valid_session(
     if account is None or not account.active:
         raise InvalidCredentials
     session = db.scalar(select(BrowserSession).where(BrowserSession.digest == digest).with_for_update())
+    if session is None:
+        raise InvalidCredentials
+    now = recheck_session(session, idle_seconds=idle_seconds, absolute_seconds=absolute_seconds)
+    return account, session, now
+
+
+def recheck_session(session: BrowserSession, *, idle_seconds: int, absolute_seconds: int) -> datetime:
+    """Recheck elapsed time while retaining the already locked session row."""
     now = datetime.now(UTC)
     if (
-        session is None
-        or session.revoked_at is not None
+        session.revoked_at is not None
         or now >= session.issued_at + timedelta(seconds=absolute_seconds)
         or now >= session.last_activity_at + timedelta(seconds=idle_seconds)
     ):
         raise InvalidCredentials
-    return account, session, now
+    return now
 
 
 class PasswordChangeRejected(ValueError):

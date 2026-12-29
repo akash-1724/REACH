@@ -3,11 +3,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 from reach_api.http.errors import ApiProblem, DatabaseUnavailable
 from reach_api.identity.credentials import MAX_PASSWORD_LENGTH, MAX_USERNAME_INPUT, MIN_PASSWORD_LENGTH, InvalidCredentials
 from reach_api.identity.permissions import Permission, Principal, read_principal
-from reach_api.identity.sessions import PasswordChangeRejected, change_password, login, logout
+from reach_api.identity.sessions import PasswordChangeRejected, change_password, lock_valid_session, login, logout, recheck_session
+from reach_api.persistence.models import BrowserSession
 from reach_api.settings import Settings
 
 router = APIRouter(prefix="/auth")
@@ -68,6 +70,27 @@ def sign_in(payload: LoginInput, request: Request) -> Response:
 
 def session_required() -> ApiProblem:
     return ApiProblem(401, "authentication_required", "Sign in to continue.")
+
+
+def lock_request_session(db: Session, request: Request, principal: Principal) -> BrowserSession:
+    config = settings(request)
+    try:
+        account, session, _ = lock_valid_session(db, session_token(request), idle_seconds=config.session_idle_seconds,
+                                                  absolute_seconds=config.session_absolute_seconds)
+    except InvalidCredentials:
+        raise session_required() from None
+    if account.id != principal.id:
+        raise session_required()
+    return session
+
+
+def recheck_request_session(request: Request, session: BrowserSession) -> None:
+    config = settings(request)
+    try:
+        recheck_session(session, idle_seconds=config.session_idle_seconds,
+                        absolute_seconds=config.session_absolute_seconds)
+    except InvalidCredentials:
+        raise session_required() from None
 
 
 def require_principal(request: Request) -> Principal:

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 import { ProfilePage } from "./profile"
 
@@ -10,7 +11,7 @@ const start = () => {
   render(<ProfilePage onUnauthorized={onUnauthorized} onPasswordChanged={onPasswordChanged} />)
   return { onUnauthorized, onPasswordChanged }
 }
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 it("saves only the display name with the latest version", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(json({ ...profile, display_name: "New name", version: 3 })).mockResolvedValueOnce(json({ ...profile, display_name: "Again", version: 4 }))
@@ -34,6 +35,7 @@ it("preserves edits on conflict until explicit reload", async () => {
   expect(name.value).toBe("Draft")
   expect((screen.getByText("Save profile") as HTMLButtonElement).disabled).toBe(true)
   expect(fetch).toHaveBeenCalledTimes(2)
+  vi.spyOn(window, "confirm").mockReturnValue(true)
   fireEvent.click(screen.getByText("Reload profile"))
   await waitFor(() => expect(name.value).toBe("Server"))
 })
@@ -44,11 +46,18 @@ it("clears password fields and requests reauthentication after success", async (
   const current = await screen.findByLabelText("Current password") as HTMLInputElement
   const next = screen.getByLabelText("New password") as HTMLInputElement
   const confirm = screen.getByLabelText("Confirm new password") as HTMLInputElement
+  expect([current.type, next.type, confirm.type]).toEqual(["password", "password", "password"])
+  fireEvent.click(screen.getByRole("button", { name: "Show new password" }))
+  expect([current.type, next.type, confirm.type]).toEqual(["password", "text", "password"])
+  fireEvent.click(screen.getByRole("button", { name: "Hide new password" }))
+  expect(next.type).toBe("password")
+  fireEvent.click(screen.getByRole("button", { name: "Show current password" }))
   fireEvent.change(current, { target: { value: "old-password" } }); fireEvent.change(next, { target: { value: "new-password-long" } }); fireEvent.change(confirm, { target: { value: "new-password-long" } })
   fireEvent.click(screen.getByText("Change password", { selector: "button" }))
   await waitFor(() => expect(callbacks.onPasswordChanged).toHaveBeenCalledOnce())
   expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ current_password: "old-password", new_password: "new-password-long" })
   expect([current.value, next.value, confirm.value]).toEqual(["", "", ""])
+  expect(current.type).toBe("password")
 })
 
 it("handles rejected passwords and unauthorized profile reads", async () => {
@@ -64,4 +73,48 @@ it("handles rejected passwords and unauthorized profile reads", async () => {
   fetch.mockResolvedValueOnce(new Response(null, { status: 401 }))
   const callbacks = start()
   await waitFor(() => expect(callbacks.onUnauthorized).toHaveBeenCalledWith(401))
+})
+
+it("retains edits after a recoverable failure and guards links, browser Back and unload", async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(json(profile))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+  vi.stubGlobal("fetch", fetch)
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+  window.history.replaceState({ idx: 0 }, "", "/overview")
+  window.history.pushState({ idx: 1 }, "", "/profile")
+  render(<BrowserRouter>
+    <Routes>
+      <Route path="/profile" element={<>
+        <ProfilePage onUnauthorized={vi.fn()} onPasswordChanged={vi.fn()} />
+        <Link to="/overview">Overview</Link>
+      </>} />
+      <Route path="/overview" element={<h1>Overview</h1>} />
+    </Routes>
+  </BrowserRouter>)
+  const name = await screen.findByLabelText("Display name") as HTMLInputElement
+  expect(screen.queryByLabelText("Role")).toBeNull()
+  expect(screen.queryByLabelText("Status")).toBeNull()
+  fireEvent.change(name, { target: { value: "Still editing" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save profile" }))
+  await screen.findByText("Could not save your profile. Try again.")
+  expect(name.value).toBe("Still editing")
+  fireEvent.click(screen.getByRole("link", { name: "Overview" }))
+  expect(window.location.pathname).toBe("/profile")
+  expect(confirm).toHaveBeenCalledTimes(1)
+  const unload = new Event("beforeunload", { cancelable: true })
+  window.dispatchEvent(unload)
+  expect(unload.defaultPrevented).toBe(true)
+  window.history.back()
+  await waitFor(() => {
+    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(window.location.pathname).toBe("/profile")
+  })
+  expect(name.value).toBe("Still editing")
+  confirm.mockReturnValue(true)
+  fireEvent.click(screen.getByRole("link", { name: "Overview" }))
+  await screen.findByRole("heading", { name: "Overview" })
+  const cleanUnload = new Event("beforeunload", { cancelable: true })
+  window.dispatchEvent(cleanUnload)
+  expect(cleanUnload.defaultPrevented).toBe(false)
 })

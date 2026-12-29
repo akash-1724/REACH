@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -10,6 +11,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError, TimeoutError as Poo
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
+from reach_api.followups import run_evaluator
 from reach_api.http.errors import ApiProblem, DatabaseUnavailable, error
 from reach_api.http.router import router
 from reach_api.persistence.database import database_engine, postgres_url
@@ -26,9 +28,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         engine = database_engine(url) if url is not None else None
         app.state.engine = engine
+        stop = asyncio.Event()
+        evaluator = None
+        if engine is not None and config.followup_sweep_seconds:
+            evaluator = asyncio.create_task(run_evaluator(engine, config.followup_sweep_seconds, stop))
         try:
             yield
         finally:
+            if evaluator is not None:
+                stop.set()
+                await evaluator
             if engine is not None:
                 engine.dispose()
 

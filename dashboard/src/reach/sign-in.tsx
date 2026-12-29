@@ -3,16 +3,22 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
   History,
   LoaderCircle,
-  Waves,
 } from "lucide-react"
+import { Brand, RescueScene } from "./public-entry"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  alertBannerClass,
+  fieldLabelClass,
+  sectionPanelClass,
+} from "./ui-styles"
 
 const MAX_PASSWORD_LENGTH = 128
 
@@ -45,7 +51,7 @@ export function SignIn({
     defaultValues: { username: "", password: "" },
   })
 
-  const submit = handleSubmit(async (credentials) => {
+  async function submit(credentials: Credentials) {
     if (inFlight.current || serviceError) return
     inFlight.current = true
     setPending(true)
@@ -59,39 +65,41 @@ export function SignIn({
       inFlight.current = false
       setPending(false)
     }
-  })
+  }
 
   return (
-    <main className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,.9fr)_minmax(0,1fr)]">
-      <aside className="relative flex flex-col justify-between overflow-hidden bg-[#102b3b] px-7 py-7 text-white sm:px-12 lg:p-14">
-        <div
-          className="pointer-events-none absolute -right-32 -bottom-64 hidden size-[40rem] rounded-full border border-teal-300/14 shadow-[0_0_0_40px_#69d7c50c,0_0_0_88px_#69d7c507] lg:block"
-          aria-hidden="true"
-        />
-        <div className="relative flex items-center gap-3">
-          <span className="grid size-[38px] shrink-0 place-items-center rounded-[10px] bg-[#83dfcb] text-[#113744]">
-            <Waves size={20} aria-hidden="true" />
-          </span>
-          <div>
-            <p className="font-semibold tracking-[.12em]">REACH</p>
-            <p className="text-xs text-slate-300">Disaster operations</p>
-          </div>
+    <main className="grid min-h-svh grid-rows-[auto_1fr] bg-background text-foreground lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] lg:grid-rows-none">
+      <aside className="flex flex-col justify-between border-b border-sidebar-border bg-sidebar px-6 py-4 text-sidebar-foreground sm:px-10 lg:border-r lg:border-b-0 lg:p-12">
+        <a href="/" aria-label="REACH home" className="w-fit"><Brand /></a>
+
+        <div className="hidden max-w-lg space-y-3 py-8 lg:block">
+          <div className="mb-7 overflow-hidden rounded-xl"><RescueScene /></div>
+          <p className="text-2xl font-semibold tracking-tight">Emergency response coordination</p>
+          <p className="text-sm leading-relaxed text-sidebar-foreground/75">
+            Review SOS reports and follow incidents with your response team.
+          </p>
         </div>
+
       </aside>
+
       <section
-        className="flex items-center justify-center px-5 py-10 sm:px-10"
+        className="flex items-center justify-center px-5 py-10 sm:px-10 lg:p-12"
         aria-labelledby="sign-in-heading"
       >
-        <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-sm sm:p-9">
-          <h1
-            id="sign-in-heading"
-            className="text-3xl font-semibold tracking-tight"
-          >
-            Sign in
-          </h1>
-          <form className="mt-6 grid gap-4" onSubmit={submit} noValidate aria-busy={pending}>
-            <div className="grid gap-2">
-              <label htmlFor="reach-username" className="text-sm font-medium">Username</label>
+        <div className={`${sectionPanelClass} w-full max-w-[26rem] p-6 sm:p-8`}>
+          <div className="space-y-1.5">
+            <h1
+              id="sign-in-heading"
+              className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+            >
+              Sign in
+            </h1>
+            <p className="text-sm text-muted-foreground">Use your assigned test account and synthetic data only. This site cannot dispatch help.</p>
+          </div>
+
+          <form className="mt-6 grid gap-4" onSubmit={event => handleSubmit(submit)(event)} noValidate aria-busy={pending}>
+            <div className={fieldLabelClass}>
+              <label htmlFor="reach-username">Username</label>
               <Input
                 id="reach-username"
                 type="text"
@@ -103,59 +111,66 @@ export function SignIn({
                 aria-invalid={Boolean(errors.username)}
                 aria-describedby={errors.username ? "reach-username-error" : undefined}
                 {...register("username")}
-                className="h-10"
+                className="h-10 bg-background/40 dark:bg-input/30"
               />
               {errors.username && (
-                <p id="reach-username-error" role="alert" className="text-sm text-destructive">{errors.username.message}</p>
+                <p id="reach-username-error" role="alert" className="text-sm font-normal text-destructive">
+                  {errors.username.message}
+                </p>
               )}
             </div>
-            <label
-              htmlFor="reach-password"
-              className="grid gap-2 text-sm font-medium"
-            >
-              Password
-            </label>
-            <div className="relative -mt-2">
-              <Input
-                id="reach-password"
-                type={visible ? "text" : "password"}
-                required
-                autoComplete="current-password"
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={errors.password ? "reach-password-error" : undefined}
-                {...register("password")}
-                className="h-10 pr-11"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute top-1 right-1"
-                aria-label={visible ? "Hide password" : "Show password"}
-                aria-controls="reach-password"
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? (
-                  <EyeOff aria-hidden="true" />
-                ) : (
-                  <Eye aria-hidden="true" />
-                )}
-              </Button>
+
+            <div className={fieldLabelClass}>
+              <label htmlFor="reach-password">Password</label>
+              <div className="relative">
+                <Input
+                  id="reach-password"
+                  type={visible ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? "reach-password-error" : undefined}
+                  {...register("password")}
+                  className="h-10 bg-background/40 pr-11 dark:bg-input/30"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-1 right-1 text-muted-foreground hover:text-foreground"
+                  aria-label={visible ? "Hide password" : "Show password"}
+                  aria-controls="reach-password"
+                  onClick={() => setVisible(!visible)}
+                >
+                  {visible ? (
+                    <EyeOff aria-hidden="true" />
+                  ) : (
+                    <Eye aria-hidden="true" />
+                  )}
+                </Button>
+              </div>
+              {errors.password && (
+                <p id="reach-password-error" role="alert" className="text-sm font-normal text-destructive">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
-            {errors.password && (
-              <p id="reach-password-error" role="alert" className="text-sm text-destructive">{errors.password.message}</p>
-            )}
+
             {(error || serviceError) && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                className={`${alertBannerClass} grid gap-2.5`}
               >
-                {serviceError || error}
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span>{serviceError || error}</span>
+                </div>
                 {serviceError && retry && (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
+                    className="w-fit"
                     onClick={retry}
                   >
                     <History aria-hidden="true" />
@@ -164,10 +179,11 @@ export function SignIn({
                 )}
               </div>
             )}
+
             <Button
               type="submit"
               size="lg"
-              className="mt-1 h-10 w-full"
+              className="mt-2 h-10 w-full"
               disabled={pending || Boolean(serviceError)}
             >
               {pending ? (

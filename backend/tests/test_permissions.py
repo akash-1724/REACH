@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from reach_api.app import create_app
 from reach_api.identity.accounts import bootstrap, provision, update_account
 from reach_api.identity.roles import Role
+from reach_api.identity.permissions import Permission, permissions_for_role
 from reach_api.identity.sessions import login
 from reach_api.persistence.models import BrowserSession
 from reach_api.settings import Settings
@@ -19,6 +20,19 @@ CHECK = "/api/v1/account/admin-check"
 ME = "/api/v1/auth/me"
 ADMIN_PASSWORD = "synthetic demo administrator password"
 VOLUNTEER_PASSWORD = "synthetic demo volunteer password"
+
+
+def test_phase3_grants_are_reserved_for_coordinators():
+    phase3 = {
+        Permission.VERIFY_INFORMATION, Permission.ASSOCIATE_CASES,
+        Permission.SET_PRIORITY_POLICY, Permission.CHANGE_PRIORITY,
+        Permission.MANAGE_ALERTS,
+    }
+    for role in Role:
+        grants = permissions_for_role(role)
+        assert (phase3 <= grants) is (role == Role.DISASTER_COORDINATOR)
+        if role != Role.DISASTER_COORDINATOR:
+            assert not phase3.intersection(grants)
 
 
 def test_protected_api_requires_current_grants(migrated_db):

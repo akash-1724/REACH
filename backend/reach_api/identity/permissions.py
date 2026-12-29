@@ -18,6 +18,11 @@ class Permission(StrEnum):
     LIST_USERS = "account:list-users"
     MANAGE_USERS = "account:manage-users"
     INCIDENT_READ = "incident:read"
+    VERIFY_INFORMATION = "incident:verify"
+    ASSOCIATE_CASES = "incident:associate"
+    SET_PRIORITY_POLICY = "incident:priority-policy"
+    CHANGE_PRIORITY = "incident:priority-change"
+    MANAGE_ALERTS = "incident:alert-manage"
     SOS_SUBMIT = "sos:submit"
     SOS_SYNTHETIC = "sos:synthetic"
 
@@ -32,7 +37,12 @@ def permissions_for_role(role: Role) -> frozenset[Permission]:
     if role == Role.AFFECTED_INDIVIDUAL:
         return SELF_SERVICE | {Permission.SOS_SUBMIT}
     if role == Role.DISASTER_COORDINATOR:
-        return SELF_SERVICE | {Permission.INCIDENT_READ, Permission.SOS_SYNTHETIC}
+        return SELF_SERVICE | {
+            Permission.INCIDENT_READ, Permission.SOS_SYNTHETIC,
+            Permission.VERIFY_INFORMATION, Permission.ASSOCIATE_CASES,
+            Permission.SET_PRIORITY_POLICY, Permission.CHANGE_PRIORITY,
+            Permission.MANAGE_ALERTS,
+        }
     return SELF_SERVICE
 
 

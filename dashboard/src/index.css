@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: 'Inter Variable', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,72 +49,79 @@
 }
 
 :root {
-    --background: #f7f7fb;
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: #6445ce;
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: #7353dc;
-    --chart-2: #2d9c7c;
-    --chart-3: #b8bbcb;
-    --chart-4: #cdc0f6;
-    --chart-5: #554199;
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: var(--foreground);
+    --popover: #ffffff;
+    --popover-foreground: var(--foreground);
+    --primary: #0b1729;
+    --primary-foreground: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #334155;
+    --muted: #f1f5f9;
+    --muted-foreground: #64748b;
+    --accent: #eff6ff;
+    --accent-foreground: #1e40af;
+    --critical: #dc2626;
+    --high: #ea580c;
+    --medium: #d97706;
+    --low: #16a34a;
+    --info: #2563eb;
+    --unknown: #64748b;
+    --destructive: #b91c1c;
+    --border: #e2e8f0;
+    --input: #cbd5e1;
+    --ring: var(--info);
+    --chart-1: #08776e;
+    --chart-2: #245c80;
+    --chart-3: #b8731c;
+    --chart-4: #58b8a8;
+    --chart-5: #314854;
     --radius: 0.625rem;
-    --sidebar: #fff;
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: #eee9fd;
-    --sidebar-accent-foreground: #5030ac;
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: #07111f;
+    --sidebar-hover: #14233b;
+    --sidebar-foreground: #f4f9fc;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #203653;
+    --sidebar-accent-foreground: #f4fbfb;
+    --sidebar-border: #203047;
+    --sidebar-ring: #93c5fd;
 }
 
 .dark {
-    --background: #15141d;
-    --foreground: oklch(0.985 0 0);
-    --card: #201e2b;
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: #b8a4ff;
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: #111e28;
+    --foreground: #f0f7fa;
+    --card: #192c39;
+    --card-foreground: #f0f7fa;
+    --popover: #203440;
+    --popover-foreground: #f0f7fa;
+    --primary: #78d8c9;
+    --primary-foreground: #102b3b;
+    --secondary: #28434d;
+    --secondary-foreground: #d6edee;
+    --muted: #263a47;
+    --muted-foreground: #afd0da;
+    --accent: #284b51;
+    --accent-foreground: #d6f8f2;
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: #7353dc;
-    --chart-2: #2d9c7c;
-    --chart-3: #b8bbcb;
-    --chart-4: #cdc0f6;
-    --chart-5: #554199;
-    --sidebar: #201e2b;
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: #342850;
-    --sidebar-accent-foreground: #d6caff;
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --border: #344b58;
+    --input: #47616d;
+    --ring: #64c9bc;
+    --chart-1: #5bc2b4;
+    --chart-2: #6ab0d4;
+    --chart-3: #e0ad58;
+    --chart-4: #8fe3d5;
+    --chart-5: #91adb9;
+    --sidebar: #102532;
+    --sidebar-foreground: #f4f9fc;
+    --sidebar-primary: #78d8c9;
+    --sidebar-primary-foreground: #102b3b;
+    --sidebar-accent: #244656;
+    --sidebar-accent-foreground: #f4fbfb;
+    --sidebar-border: #274353;
+    --sidebar-ring: #64c9bc;
 }
 
 @layer base {
@@ -122,20 +129,81 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-sm text-foreground;
     }
   html {
     @apply font-sans;
     }
 }
 
-.account-workflows h1 { @apply mb-4 text-2xl font-semibold; }
-.account-workflows h2 { @apply my-3 text-lg font-semibold; }
-.account-workflows form, .account-workflows dl { @apply my-4 grid max-w-xl gap-3; }
-.account-workflows label { @apply grid gap-1; }
-.account-workflows input, .account-workflows select { @apply rounded-md border bg-background px-3 py-2; }
-.account-workflows button:not([data-slot]) { @apply m-1 rounded-md border bg-background px-3 py-2 text-sm hover:bg-muted disabled:opacity-50; }
-.account-workflows table { @apply my-4 block w-full overflow-x-auto text-left text-sm; }
-.account-workflows th, .account-workflows td { @apply border-b px-3 py-2; }
-.account-workflows [role=dialog] { @apply my-4 rounded-lg border bg-card p-4 shadow-lg; }
-.account-workflows [role=alert] { @apply my-3 text-destructive; }
+#root main h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+#root main :is(select, input:not([type=checkbox],[type=radio],[type=hidden])) {
+  min-height: 2.5rem;
+}
+#root main th { font-size: .8125rem; font-weight: 600 }
+#root main tbody tr { height: 3.5rem }
+[data-slot=status-pill] { font-weight: 600 }
+[data-slot=status-pill] svg { width: .875rem; height: .875rem }
+button:enabled, select:enabled { cursor: pointer }
+:is(a,button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+aside :is(button,a):focus-visible { outline-color: var(--sidebar-ring) }
+.incident-workspace {
+  --muted-foreground: #52647c;
+  --input: #75859a;
+  --selection: #eff6ff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dark .incident-workspace {
+  --muted-foreground: #bfd5df;
+  --input: #91adbc;
+  --selection: #203e58;
+  color-scheme: dark;
+}
+.incident-workspace :is(input:not([type=checkbox]), select, textarea):not([aria-invalid=true]) {
+  border-color: var(--input);
+  background: var(--card);
+}
+.incident-workspace [aria-selected=true]:is(tr) { background: var(--selection) }
+@media (width >= 48rem) {
+  .incident-results :is(th,td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--card);
+    box-shadow: inset -1px 0 var(--border);
+  }
+  .incident-results th:first-child { background-color: var(--muted) }
+  .incident-results tr[aria-selected=true] td:first-child { background-color: var(--selection) }
+}
+@media (width < 48rem) {
+  .incident-results, .incident-results tbody { display: block }
+  #root main .incident-results tbody tr { display: grid; height: auto; padding-block: .5rem }
+  .incident-results tbody tr td[data-label] {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: .5rem;
+    padding-block: .25rem;
+  }
+  .incident-results td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted-foreground);
+    font-size: .8125rem;
+  }
+}
+.incident-workspace :is(a,button,input,select,textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import JSON, CheckConstraint, Float, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint, func, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import DateTime
 
@@ -104,6 +105,7 @@ class SourceReportRevision(Base):
     household_label: Mapped[str | None] = mapped_column(String(100))
     contact: Mapped[str | None] = mapped_column(String(200))
     people_count: Mapped[int] = mapped_column()
+    reported_metadata: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class IntakeMessage(Base):
@@ -146,6 +148,7 @@ class CaseEvent(Base):
     report_version: Mapped[int | None] = mapped_column()
     case_version: Mapped[int] = mapped_column()
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    conflict_evidence: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class BootstrapState(Base):

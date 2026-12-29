@@ -1,90 +1,687 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
-import { Link, useParams } from "react-router-dom"
+import { useContext, useState } from "react"
+import { Link, useSearchParams } from "react-router-dom"
+import {
+  ArrowUpRight,
+  ArrowLeftRight,
+  ClipboardCheck,
+  ClockAlert,
+  ChevronLeft,
+  ChevronRight,
+  FlaskConical,
+  Inbox,
+  ListFilter,
+  RefreshCw,
+  Search,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { pages } from "./dashboard-routes"
+import { IncidentContext, emptySelection } from "./incident-context"
+import {
+  age,
+  shown,
+  timestamp,
+  useIncidentRead,
+  type Directory,
+  type Access,
+} from "./incident-data"
+import {
+  StatusPill,
+  alertBannerClass,
+  nativeSelectClass,
+  sectionPanelClass,
+} from "./ui-styles"
+export { IncidentDetail } from "./incident-detail"
+export { SyntheticSOS } from "./incident-form"
 
-interface Payload { description: string; categories: string[]; people_count: number; location: { latitude: number; longitude: number; confirmed: boolean; label?: string }; household_label?: string; contact?: string }
-interface Summary { id: string; report_id: string; report_version: number; case_version: number; created_at: string; received_at: string; delivery_status: string; team_acceptance_status: string; rescue_progress: string; synthetic: boolean; categories: string[] }
-interface Revision { report_version: number; created_at: string; received_at: string; actor_id: string; payload: Payload }
-interface Detail extends Summary { original: Revision; current: Revision; verified_needs: string[]; history: { id: string; actor_id: string; occurred_at: string; kind: string; case_version: number; reason: string | null }[] }
-interface Directory { items: Summary[]; total: number; page: number; page_size: number; synthetic_intake_enabled: boolean }
-interface Envelope { schema_version: 1; message_id: string; report_id: string; report_version: 1; created_at: string; payload: Payload }
-interface Receipt { message_id: string; report_id: string; report_version: number; case_id: string; case_version: number; received_at: string }
-
-class RequestError extends Error { status: number; constructor(status: number) { super("Request failed"); this.status = status } }
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response
-  try { response = await fetch(`/api/v1${path}`, { ...init, credentials: "same-origin", cache: "no-store" }) }
-  catch (error) { if (init?.signal?.aborted) throw error; throw new RequestError(503) }
-  if (!response.ok) throw new RequestError(response.status)
-  try { return await response.json() as T } catch { throw new RequestError(503) }
+const filters = {
+  category: ["medical_assistance", "evacuation", "other"],
+  delivery: ["received", "pending"],
+  team: ["not_assigned", "proposed", "accepted", "declined"],
+  rescue: ["not_started", "in_progress", "blocked", "completed"],
+  verification: [
+    "pending",
+    "confirmed",
+    "corrected",
+    "deferred",
+    "clarification",
+    "reassessment",
+  ],
+  overdue: ["yes"],
+  sort: ["received_at", "first_received_at", "people_count", "id"],
+  direction: ["desc", "asc"],
 }
-const human = (value: string) => value.replaceAll("_", " ")
-const date = (value: string) => new Date(value).toLocaleString()
-const categories = [["medical_assistance", "Medical assistance"], ["evacuation", "Evacuation"], ["other", "Other"]] as const
+const labels = {
+  category: "Category",
+  delivery: "Delivery",
+  team: "Assignment",
+  rescue: "Rescue",
+  verification: "Verification",
+  overdue: "Follow-up",
+  sort: "Sort by",
+  direction: "Order",
+}
+const options: Record<string, string> = {
+  yes: "Overdue",
+  received_at: "Latest receipt",
+  first_received_at: "First receipt",
+  people_count: "People",
+  id: "Incident ID",
+  desc: "Descending",
+  asc: "Ascending",
+}
 
-export function IncidentDirectory({ canSynthetic }: { canSynthetic: boolean }) {
-  const [search, setSearch] = useState("")
-  const [category, setCategory] = useState("")
-  const [status, setStatus] = useState("")
-  const [page, setPage] = useState(1)
-  const [retry, setRetry] = useState(0)
-  const [data, setData] = useState<Directory | null>(null)
-  const [error, setError] = useState(false)
-  useEffect(() => {
-    const controller = new AbortController()
-    setData(null); setError(false)
-    const query = new URLSearchParams({ search, category, status, page: String(page), page_size: "25" })
-    void request<Directory>(`/incidents?${query}`, { signal: controller.signal }).then(
-      (result) => { if (!controller.signal.aborted) setData(result) },
-      () => { if (!controller.signal.aborted) setError(true) },
+function calendar(value: string | null) {
+  if (
+    !value ||
+    !/^\d{4}-\d\d-\d\d$/.test(value) ||
+    !Number.isFinite(Date.parse(value))
+  )
+    return ""
+  return new Date(value).toISOString().slice(0, 10) === value ? value : ""
+}
+function shift(value: string, days: number) {
+  return value
+    ? new Date(Date.parse(value) + days * 86400000).toISOString().slice(0, 10)
+    : ""
+}
+
+export function IncidentDirectory({ canSynthetic, onUnauthorized }: Access) {
+  const fallback = useState(emptySelection)
+  const [memory, remember] = useContext(IncidentContext) ?? fallback
+  const [params, setParams] = useSearchParams()
+  const [expanded, expand] = useState(() =>
+    Boolean(
+      memory.location ||
+      [
+        "delivery",
+        "team",
+        "rescue",
+        "from",
+        "through",
+        "verification",
+        "urgency",
+        "overdue",
+        "initial",
+      ].some((k) => params.has(k))
     )
-    return () => controller.abort()
-  }, [search, category, status, page, retry])
-  return <>
-    <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-semibold">Incidents</h1>{canSynthetic && data?.synthetic_intake_enabled && <Link className="underline" to="/dashboard/incidents/synthetic">Synthetic SOS</Link>}</div>
-    <Card><CardHeader><h2 className="font-semibold">Incident directory</h2></CardHeader><CardContent className="grid gap-4">
-      <label>Search incidents<Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} /></label>
-      <div className="flex flex-wrap gap-4"><label>Category <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1) }}><option value="">All categories</option>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Status <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">All statuses</option><option value="received">Received</option><option value="not_assigned">Not assigned</option><option value="not_started">Not started</option></select></label></div>
-      {error ? <div role="alert">Could not load incidents. <Button onClick={() => setRetry(retry + 1)}>Try again</Button></div> : !data ? <p role="status">Loading incidents…</p> : <>
-        {data.items.length === 0 ? <p>No incidents found.</p> : <ul className="grid gap-3">{data.items.map((item) => <li key={item.id} className="rounded-lg border p-3"><Link className="font-semibold underline" to={`/dashboard/incidents/${encodeURIComponent(item.id)}`}>{item.id}</Link>{item.synthetic && <span> · Synthetic</span>}<p>Report {item.report_id} · {item.categories.map(human).join(", ")}</p><p>Delivery: {human(item.delivery_status)} · Team: {human(item.team_acceptance_status)} · Rescue: {human(item.rescue_progress)}</p><p>Created: {date(item.created_at)} · Received: {date(item.received_at)}</p></li>)}</ul>}
-        <div className="flex items-center gap-3"><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><span>Page {data.page} · {data.total} results</span><Button variant="outline" disabled={data.page * data.page_size >= data.total} onClick={() => setPage(page + 1)}>Next</Button></div>
-      </>}
-    </CardContent></Card>
-  </>
-}
-
-function RevisionView({ title, revision }: { title: string; revision: Revision }) {
-  const p = revision.payload
-  return <section className="rounded-lg border p-4"><h2 className="font-semibold">{title}</h2><p>Report version: {revision.report_version} · Actor: {revision.actor_id}</p><p>Created: {date(revision.created_at)}</p><p>Received: {date(revision.received_at)}</p><p>Description: {p.description}</p><p>Reporter-confirmed needs: {p.categories.map(human).join(", ")}</p><p>People: {p.people_count}</p><p>Location: {p.location.latitude}, {p.location.longitude} {p.location.label && `(${p.location.label})`} · {p.location.confirmed ? "Confirmed by reporter" : "Not confirmed"}</p>{p.household_label && <p>Household: {p.household_label}</p>}{p.contact && <p>Contact: {p.contact}</p>}</section>
-}
-export function IncidentDetail() {
-  const { id = "" } = useParams()
-  const [data, setData] = useState<Detail | null>(null)
-  const [error, setError] = useState(false)
-  const [retry, setRetry] = useState(0)
-  useEffect(() => { const controller = new AbortController(); setData(null); setError(false); void request<Detail>(`/incidents/${encodeURIComponent(id)}`, { signal: controller.signal }).then((result) => { if (!controller.signal.aborted) setData(result) }, () => { if (!controller.signal.aborted) setError(true) }); return () => controller.abort() }, [id, retry])
-  return <><Link className="underline" to="/dashboard/incidents">Back to incidents</Link>{error ? <p role="alert">Could not load incident. <Button onClick={() => setRetry(retry + 1)}>Try again</Button></p> : !data ? <p role="status">Loading incident…</p> : <>
-    <h1 className="text-3xl font-semibold">Incident {data.id}</h1>{data.synthetic && <p>Synthetic</p>}
-    <p>Case version: {data.case_version} · Delivery: {human(data.delivery_status)} · Team acceptance: {human(data.team_acceptance_status)} · Rescue progress: {human(data.rescue_progress)}</p>
-    <RevisionView title="Original report" revision={data.original} /><RevisionView title="Current report" revision={data.current} />
-    <section><h2 className="font-semibold">Coordinator-verified needs</h2><p>{data.verified_needs.length ? data.verified_needs.map(human).join(", ") : "None"}</p></section>
-    <section><h2 className="font-semibold">History</h2>{data.history.length === 0 ? <p>No history.</p> : <ol className="grid gap-2">{data.history.map((event) => <li key={event.id} className="rounded-lg border p-3"><p>{human(event.kind)} · Case version {event.case_version}</p><p>Event {event.id} · Actor {event.actor_id} · {date(event.occurred_at)}</p>{event.reason && <p>Reason: {event.reason}</p>}</li>)}</ol>}</section>
-  </>}</>
-}
-
-export function SyntheticSOS() {
-  const [enabled, setEnabled] = useState<boolean | null>(null)
-  const [checkError, setCheckError] = useState(false)
-  const [checkRetry, setCheckRetry] = useState(0)
-  const [description, setDescription] = useState(""); const [people, setPeople] = useState(""); const [lat, setLat] = useState(""); const [lng, setLng] = useState(""); const [confirmed, setConfirmed] = useState(false); const [selected, setSelected] = useState<string[]>([])
-  const [pending, setPending] = useState<Envelope | null>(null); const [receipt, setReceipt] = useState<Receipt | null>(null); const [error, setError] = useState(""); const [busy, setBusy] = useState(false)
-  useEffect(() => { const c = new AbortController(); setCheckError(false); setEnabled(null); void request<Directory>("/incidents?search=&category=&status=&page=1&page_size=25", { signal: c.signal }).then((d) => setEnabled(d.synthetic_intake_enabled), () => { if (!c.signal.aborted) setCheckError(true) }); return () => c.abort() }, [checkRetry])
-  const inFlight = useRef(false)
-  async function send(envelope: Envelope) { inFlight.current = true; setBusy(true); setError(""); try { const result = await request<Receipt>("/sos/synthetic/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(envelope) }); if (result.message_id !== envelope.message_id || result.report_id !== envelope.report_id || result.report_version !== envelope.report_version) throw new RequestError(503); setReceipt(result); setPending(null) } catch (e) { const status = e instanceof RequestError ? e.status : 503; setError(status === 503 || status >= 500 ? "Submission not confirmed. Retry the same message." : status === 409 ? "Submission conflicted; no receipt was issued." : "Submission was rejected. Check your input and access."); if (status !== 503 && status < 500) setPending(null) } finally { inFlight.current = false; setBusy(false) } }
-  function submit(e: FormEvent) { e.preventDefault(); if (inFlight.current) return; if (pending) { void send(pending); return } const count = Number(people), latitude = Number(lat), longitude = Number(lng); if (!description.trim() || description.trim().length > 4000 || !selected.length || !Number.isInteger(count) || count < 1 || count > 1000 || !lat.trim() || !lng.trim() || !Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 || !confirmed) { setError("Complete the description, categories, people count and confirmed valid coordinates."); return } const envelope: Envelope = { schema_version: 1, message_id: crypto.randomUUID(), report_id: crypto.randomUUID(), report_version: 1, created_at: new Date().toISOString(), payload: { description: description.trim(), categories: selected, people_count: count, location: { latitude, longitude, confirmed } } }; setPending(envelope); void send(envelope) }
-  return <><Link className="underline" to="/dashboard/incidents">Back to incidents</Link><h1 className="text-3xl font-semibold">Synthetic SOS</h1>{checkError ? <p role="alert">Could not check synthetic intake. <Button onClick={() => setCheckRetry(checkRetry + 1)}>Try again</Button></p> : enabled === null ? <p role="status">Checking synthetic intake…</p> : !enabled ? <p>Synthetic intake is unavailable.</p> : receipt ? <section role="status"><h2 className="font-semibold">Receipt confirmed</h2><p>Message: {receipt.message_id}</p><p>Report: {receipt.report_id} · Version {receipt.report_version}</p><p>Case: {receipt.case_id} · Version {receipt.case_version}</p><p>Received: {date(receipt.received_at)}</p><Link className="underline" to={`/dashboard/incidents/${encodeURIComponent(receipt.case_id)}`}>View incident</Link></section> : <form onSubmit={submit} className="grid max-w-xl gap-4" noValidate>
-    <p>Use synthetic data only. This submission is not a rescue request.</p><fieldset disabled={busy || !!pending} className="grid gap-4"><label>Distress description<textarea className="block w-full rounded border p-2" value={description} onChange={(e) => setDescription(e.target.value)} /></label><fieldset><legend>Assistance categories</legend>{categories.map(([value, label]) => <label className="flex! items-center gap-2 py-1" key={value}><input type="checkbox" checked={selected.includes(value)} onChange={(e) => setSelected(e.target.checked ? [...selected, value] : selected.filter((v) => v !== value))} /> {label}</label>)}</fieldset><label>People count<Input type="number" value={people} onChange={(e) => setPeople(e.target.value)} /></label><label>Latitude<Input type="number" step="any" value={lat} onChange={(e) => setLat(e.target.value)} /></label><label>Longitude<Input type="number" step="any" value={lng} onChange={(e) => setLng(e.target.value)} /></label><label className="flex! items-center gap-2 py-1"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> Confirm location</label></fieldset>{error && <p role="alert">{error}</p>}<Button type="submit" disabled={busy}>{busy ? "Submitting…" : pending ? "Retry submission" : "Submit synthetic SOS"}</Button></form>}</>
+  )
+  const [drillSnapshot, setDrillSnapshot] = useState<string>()
+  const requested = Number(params.get("page"))
+  const page =
+    Number.isSafeInteger(requested) && requested > 0 && requested <= 1000000
+      ? requested
+      : 1
+  const value = (k: keyof typeof filters) =>
+    filters[k].find((v) => v === params.get(k)) ??
+    (k === "sort" || k === "direction" ? filters[k][0] : "")
+  const from = calendar(params.get("from")),
+    through = calendar(params.get("through"))
+  const selection = {
+    search: memory.search.trim(),
+    location: memory.location.trim(),
+    category: value("category"),
+    team: value("team"),
+    rescue: value("rescue"),
+    delivery: value("delivery"),
+    verification: value("verification"),
+    initial_review: params.get("initial") === "yes",
+    urgency: params.get("urgency") ?? "",
+    overdue: value("overdue") === "yes",
+    from_date: from,
+    to_date: shift(through, 1),
+  }
+  const active = Object.entries(selection).filter(([, v]) => v)
+  const body = JSON.stringify({
+    ...Object.fromEntries(active),
+    page,
+    page_size: 25,
+    sort: value("sort"),
+    direction: value("direction"),
+  })
+  const { data, loading, error, refresh } = useIncidentRead<Directory>(
+    "/search",
+    body,
+    onUnauthorized
+  )
+  const start = calendar(data?.period_start?.slice(0, 10) ?? null)
+  const end = shift(calendar(data?.period_end?.slice(0, 10) ?? null), -1)
+  const period =
+    start && end
+      ? start === end
+        ? start
+        : `${start} – ${end}`
+      : start
+        ? `From ${start}`
+        : end
+          ? `Through ${end}`
+          : ""
+  const query = params.size ? `?${params}` : ""
+  const previous =
+    memory.selected &&
+    data?.items.find(
+      (row) =>
+        row.id === memory.selected ||
+        row.coordination?.members.includes(memory.selected)
+    )
+  const current = previous && previous.coordination
+  const changed =
+    current &&
+    memory.membership &&
+    (current.members.slice().sort().join() !== memory.membership ||
+      String(current.effective_rank ?? "") !== memory.position)
+  function update(changes: Record<string, string>) {
+    setDrillSnapshot(undefined)
+    const next = new URLSearchParams(params)
+    next.delete("page")
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    remember((old) => ({ ...old, selected: "" }))
+    setParams(next, { replace: true })
+  }
+  function drill(changes: Record<string, string>) {
+    expand(true)
+    update(changes)
+    setDrillSnapshot(data?.snapshot)
+  }
+  function select(k: keyof typeof filters) {
+    return (
+      <label className="grid min-w-0 gap-1.5 font-medium">
+        {labels[k]}
+        <select
+          className={nativeSelectClass}
+          value={value(k)}
+          onChange={(e) => update({ [k]: e.target.value })}
+        >
+          {k !== "sort" && k !== "direction" && <option value="">All</option>}
+          {filters[k].map((v) => (
+            <option key={v} value={v}>
+              {options[v] ?? shown(v)}
+            </option>
+          ))}
+        </select>
+      </label>
+    )
+  }
+  function search(field: "search" | "location") {
+    return (
+      <label className="grid min-w-0 gap-1.5 font-medium">
+        {field === "search" ? "Search incidents" : "Location"}
+        <span className="relative">
+          <Search
+            aria-hidden
+            className="absolute top-3 left-3 size-4 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            autoComplete="off"
+            maxLength={200}
+            className="pl-9 font-normal"
+            placeholder={
+              field === "search"
+                ? "Case ID, report ID or location"
+                : "Address or landmark"
+            }
+            value={memory[field]}
+            onChange={(e) => {
+              const text = e.target.value
+              update({})
+              remember((old) => ({ ...old, [field]: text }))
+            }}
+          />
+        </span>
+      </label>
+    )
+  }
+  return (
+    <section className="incident-workspace grid grid-cols-1 gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1>SOS &amp; Incident Management</h1>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={loading} onClick={refresh}>
+            <RefreshCw /> Refresh
+          </Button>
+          {canSynthetic && data?.can_create && !error && (
+            <Button asChild>
+              <Link to={pages.synthetic.path + query}>
+                <FlaskConical />
+                Add incident · Synthetic
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-stretch gap-2 rounded-xl border bg-card p-3">
+        <button
+          type="button"
+          aria-label={
+            period
+              ? `Newly received ${data?.newly_received ?? "unavailable"}, ${period} UTC`
+              : undefined
+          }
+          disabled={
+            !period || data?.newly_received == null || !!error || loading
+          }
+          className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-4 py-3 text-left enabled:hover:underline sm:w-auto dark:bg-[#203e58]"
+          onClick={() => drill({ from: start, through: end })}
+        >
+          <Inbox size={20} className="row-span-2" aria-hidden />
+          <span className="font-semibold">Newly received</span>
+          <span className="row-span-2 flex items-center gap-2 text-2xl font-bold tabular-nums">
+            {data?.newly_received ?? "—"}
+            {period && <ArrowUpRight size={18} />}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {period ? `${period} UTC` : loading ? "Loading…" : "Unavailable"}
+          </span>
+        </button>
+        {data?.awaiting_verification != null ? (
+          <>
+            <button
+              type="button"
+              disabled={!!error || loading}
+              aria-label={`Awaiting verification ${data.awaiting_verification}`}
+              className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left font-semibold enabled:hover:bg-muted sm:w-auto"
+              onClick={() => drill({ initial: "yes" })}
+            >
+              <ClipboardCheck aria-hidden size={19} /> Awaiting verification
+              <span className="ml-auto text-2xl tabular-nums">
+                {data.awaiting_verification}
+              </span>
+            </button>
+            {data.overdue != null ? (
+              <button
+                type="button"
+                disabled={!!error || loading}
+                aria-label={`Overdue ${data.overdue}`}
+                className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left font-semibold enabled:hover:bg-muted sm:w-auto"
+                onClick={() => drill({ overdue: "yes" })}
+              >
+                <ClockAlert aria-hidden size={19} /> Overdue
+                <span className="ml-auto text-2xl tabular-nums">
+                  {data.overdue}
+                </span>
+              </button>
+            ) : null}
+            <p className="w-full border-t px-3 pt-2 text-xs text-muted-foreground">
+              {data.overdue == null
+                ? "Overdue, active and resolved"
+                : "Active and resolved"}{" "}
+              counts unavailable.
+            </p>
+          </>
+        ) : (
+          !loading && (
+            <p className="my-auto min-w-0 flex-1 basis-60 text-sm leading-relaxed text-muted-foreground">
+              Counts for incidents awaiting verification, active incidents and
+              resolved incidents are unavailable.
+            </p>
+          )
+        )}
+      </div>
+      {data && drillSnapshot && data.snapshot !== drillSnapshot && (
+        <p role="status">
+          Incidents changed since your selection. Showing current results.
+        </p>
+      )}
+      {data && !loading && !error && memory.selected && !previous && (
+        <p role="status">The selected incident is no longer on this page.</p>
+      )}
+      {changed && (
+        <p role="status">
+          The linked reports or queue position changed. Showing the latest
+          incident information.
+        </p>
+      )}
+      {data?.source_count != null && data.source_count > data.total && (
+        <p>
+          {data.total} distinct {data.total === 1 ? "case" : "cases"} across {data.source_count} matching
+          reports
+        </p>
+      )}
+      <section className={`${sectionPanelClass} min-w-0`}>
+        <div className="@container grid gap-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-semibold">Incident directory</h2>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setDrillSnapshot(undefined)
+                  remember(emptySelection)
+                  setParams({}, { replace: true })
+                }}
+              >
+                Clear filters
+              </Button>
+              <Button
+                variant="outline"
+                aria-expanded={expanded}
+                onClick={() => expand(!expanded)}
+              >
+                <ListFilter />
+                Filters{active.length ? ` (${active.length})` : ""}
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 items-end gap-3 @min-[36rem]:grid-cols-3 @min-[56rem]:grid-cols-[minmax(17rem,2fr)_minmax(12rem,1fr)_minmax(11rem,1fr)_minmax(10rem,1fr)]">
+            <div className="@min-[36rem]:col-span-3 @min-[56rem]:col-span-1">
+              {search("search")}
+            </div>
+            {select("category")}
+            {select("sort")}
+            {select("direction")}
+          </div>
+          {expanded && (
+            <div className="grid grid-cols-1 gap-3 border-t pt-4 @min-[36rem]:grid-cols-3">
+              {search("location")}
+              <label className="grid min-w-0 gap-1.5 font-medium">
+                First receipt from (UTC)
+                <Input
+                  type="date"
+                  max={through || "9999-12-30"}
+                  value={from}
+                  onChange={(e) => update({ from: e.target.value })}
+                />
+              </label>
+              <label className="grid min-w-0 gap-1.5 font-medium">
+                Through (UTC)
+                <Input
+                  type="date"
+                  min={from}
+                  max="9999-12-30"
+                  value={through}
+                  onChange={(e) => update({ through: e.target.value })}
+                />
+              </label>
+              {select("delivery")}
+              {select("team")}
+              {select("rescue")}
+              {data?.awaiting_verification != null && select("verification")}
+              {(data?.awaiting_verification != null ||
+                selection.initial_review) && (
+                <label className="flex min-h-11 items-center gap-2 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={selection.initial_review}
+                    onChange={(e) =>
+                      update({ initial: e.target.checked ? "yes" : "" })
+                    }
+                  />
+                  Awaiting verification
+                </label>
+              )}
+              {data?.urgencies?.length || selection.urgency ? (
+                <label className="grid min-w-0 gap-1.5 font-medium">
+                  Confirmed urgency
+                  <select
+                    className={nativeSelectClass}
+                    value={selection.urgency}
+                    onChange={(e) => update({ urgency: e.target.value })}
+                  >
+                    <option value="">All</option>
+                    {[
+                      ...new Set([
+                        ...(data?.urgencies ?? []),
+                        selection.urgency,
+                      ]),
+                    ]
+                      .filter(Boolean)
+                      .map((level) => (
+                        <option key={level}>{level}</option>
+                      ))}
+                  </select>
+                </label>
+              ) : null}
+              {(data?.overdue != null || selection.overdue) &&
+                select("overdue")}
+            </div>
+          )}
+        </div>
+        {error && (
+          <div
+            role="alert"
+            className={`${alertBannerClass} m-4 flex flex-wrap items-center justify-between gap-2`}
+          >
+            <span>
+              {error === 409 && selection.overdue
+                ? "Overdue results are unavailable until every scope has a policy and a recent deadline check. Clear the follow-up filter or retry."
+                : error === 422
+                ? "Check your filters and receipt dates."
+                : "Could not refresh incidents."}{" "}
+              {data && `Last confirmed: ${timestamp(data.observed_at)}`}
+            </span>
+            <Button variant="outline" onClick={refresh}>
+              Try again
+            </Button>
+          </div>
+        )}
+        {loading && (
+          <p role="status" className="border-t p-5 text-muted-foreground">
+            Loading incidents…
+          </p>
+        )}
+        {data && (
+          <>
+            {data.items.length === 0 ? (
+              <div className="grid justify-items-center gap-2 border-t py-12">
+                <Inbox className="text-muted-foreground" />
+                <p role="status" className="font-medium">
+                  {data.total
+                    ? "No records on this page"
+                    : active.length
+                      ? "No matching records"
+                      : "No incidents received"}
+                </p>
+              </div>
+            ) : (
+              <>
+                <p className="hidden items-center gap-2 border-t px-5 py-2 text-xs text-muted-foreground md:flex">
+                  <ArrowLeftRight size={15} aria-hidden /> Scroll horizontally
+                  for more columns
+                </p>
+                <div
+                  className="overflow-x-auto border-t md:scroll-pl-64"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Incident results"
+                >
+                  <table className="incident-results w-full text-left text-sm">
+                    <thead className="bg-muted text-muted-foreground max-md:sr-only">
+                      <tr>
+                        {[
+                          "Incident ID",
+                          "Type",
+                          "Location",
+                          "People",
+                          "Response",
+                          "First received",
+                          "Time since first receipt",
+                          "Priority",
+                          "Verification",
+                          "Assigned team",
+                          "Last update",
+                          "Actions",
+                        ].map((title) => (
+                          <th
+                            key={title}
+                            scope="col"
+                            className="px-4 py-3 whitespace-nowrap"
+                          >
+                            {title}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {data.items.map((row) => {
+                        const selected = previous === row
+                        const choose = () =>
+                          remember({
+                            ...memory,
+                            selected: row.id,
+                            membership:
+                              row.coordination?.members.slice().sort().join() ??
+                              "",
+                            position: String(
+                              row.coordination?.effective_rank ?? ""
+                            ),
+                          })
+                        const toggle = () =>
+                          selected
+                            ? remember({ ...memory, selected: "" })
+                            : choose()
+                        const url = `${pages.incidents.path}/${encodeURIComponent(row.id)}${query}`
+                        return (
+                          <tr
+                            key={row.id}
+                            aria-selected={selected}
+                            onClick={(e) => {
+                              if (!(e.target as Element).closest("a,input"))
+                                toggle()
+                            }}
+                            className="cursor-pointer hover:bg-muted/60 [&>td]:px-4 [&>td]:py-3"
+                          >
+                            <td>
+                              <div className="flex w-56 items-center gap-3">
+                                <input
+                                  aria-label={`Select ${row.id}`}
+                                  type="checkbox"
+                                  className="size-4 shrink-0 accent-blue-700"
+                                  checked={selected}
+                                  onChange={toggle}
+                                />
+                                <div className="grid gap-1">
+                                  <Link
+                                    className="font-mono text-xs font-semibold text-blue-800 underline-offset-2 hover:underline dark:text-blue-200"
+                                    onClick={choose}
+                                    to={url}
+                                  >
+                                    {row.id}
+                                  </Link>
+                                  {row.synthetic && (
+                                    <StatusPill
+                                      tone="amber"
+                                      label="Synthetic"
+                                    />
+                                  )}
+                                  {(row.coordination?.members.length ?? 0) >
+                                    1 && (
+                                    <span className="text-xs text-muted-foreground">
+                                      Linked case
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td data-label="Type" className="min-w-36">
+                              {row.emergency_type ||
+                                row.categories.map(shown).join(", ") ||
+                                "Unknown"}
+                            </td>
+                            <td data-label="Location" className="min-w-36">
+                              {row.location_label || "Unknown"}
+                            </td>
+                            <td data-label="People">
+                              {row.people_count ?? "Unknown"}
+                            </td>
+                            <td>
+                              <div className="grid gap-1">
+                                <StatusPill
+                                  tone="teal"
+                                  label={`Delivery: ${shown(row.delivery_status)}`}
+                                />
+                                <StatusPill
+                                  tone="slate"
+                                  label={`Assignment: ${shown(row.team_acceptance_status)}`}
+                                />
+                                <StatusPill
+                                  tone="blue"
+                                  label={`Rescue: ${shown(row.rescue_progress)}`}
+                                />
+                              </div>
+                            </td>
+                            <td
+                              data-label="First received"
+                              className="min-w-40"
+                            >
+                              {timestamp(row.first_received_at)}
+                            </td>
+                            <td data-label="Time since first receipt">
+                              {age(row.first_received_at, data.observed_at)}
+                            </td>
+                            <td data-label="Priority" className="min-w-36">
+                              {row.coordination?.urgency ?? "Unknown"}
+                              {row.coordination?.effective_rank != null &&
+                                ` · #${row.coordination.effective_rank}`}
+                              {row.coordination?.alert_id && (
+                                <StatusPill
+                                  tone="rose"
+                                  label={
+                                    row.coordination.escalated
+                                      ? "Escalated"
+                                      : "Overdue"
+                                  }
+                                />
+                              )}
+                            </td>
+                            <td data-label="Verification">
+                              {shown(row.coordination?.verification)}
+                            </td>
+                            <td data-label="Assigned team">
+                              {row.team_acceptance_status === "not_assigned"
+                                ? "Unassigned"
+                                : "Unknown"}
+                            </td>
+                            <td data-label="Last update" className="min-w-40">
+                              {timestamp(row.received_at)}
+                            </td>
+                            <td>
+                              <Link
+                                className="font-semibold underline"
+                                to={url}
+                                onClick={choose}
+                              >
+                                View
+                              </Link>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
+              <span className="text-muted-foreground">
+                Page {page} · {data.total}{" "}
+                {data.total === 1 ? "result" : "results"}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  disabled={page <= 1}
+                  onClick={() => update({ page: String(page - 1) })}
+                >
+                  <ChevronLeft />
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={page * data.page_size >= data.total}
+                  onClick={() => update({ page: String(page + 1) })}
+                >
+                  Next
+                  <ChevronRight />
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+    </section>
+  )
 }

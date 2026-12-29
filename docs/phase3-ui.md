@@ -1,0 +1,7 @@
+# Coordinator workspace test labels
+
+- Headings: `Information Verification`, `Priority & Alerts`. Both pages have `Review scope`, `Queue filter`, `Sort queue`, `Search cases`, `Search`, and `Refresh queue`. Case rows have accessible names `Open case <uuid>`.
+- Verification: select a case to open `Report evidence`. Actions are `Confirm reported needs`, `Correct verified needs`, `Defer verification`, and `Request clarification`. The latter uses `Clarification question`; other actions use `Reason`. Correction uses `Verified needs (comma-separated)` and supports an explicitly empty set.
+- Associations: `Comparison case ID`, `Compare cases`, `Flag possible duplicate`, `Keep cases separate`, `Link cases`, and `Reverse link`. Known IDs are selectable as `Compare case <uuid>`. Link commands expose their anchor/member IDs before confirmation.
+- Alerts: `Edit policy`, `Confirm urgency`, `Move queue position`, `Withdraw override`, `Acknowledge alert`, `Escalate alert`, and `Record follow-up`. The urgency decision uses `Confirmed urgency` and the move uses `New queue position`. The policy editor has `Stale interval (minutes)`, `Level name <n>`, `Follow-up minutes <n>`, `Escalation minutes <n>`, `Add urgency level`, `Move urgency level <n> up`, `Remove urgency level <n>`, and `Preview policy impact`.
+- Actions open a named dialog. `Review action` (or `Preview policy impact`) leads to `Confirm action`. `Cancel` closes the draft subject to the discard prompt. Conflict recovery uses `Review latest evidence`; uncertain writes use `Retry exact action`.

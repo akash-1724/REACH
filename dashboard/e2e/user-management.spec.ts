@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { checkNestedHeader } from "./narrow-header"
 import { expect, test } from "@playwright/test"
 
 const api = "/api/v1"
@@ -25,8 +26,9 @@ test("administrator confirms an account status change", async ({ page }) => {
   await page.getByLabel("Username").fill("synthetic-admin")
   await page.getByLabel("Password", { exact: true }).fill(adminPassword)
   await page.getByRole("button", { name: "Sign in" }).click()
-  await page.getByRole("link", { name: "Users", exact: true }).click()
+  await page.getByRole("link", { name: "User Management", exact: true }).click()
   await page.getByRole("button", { name: "Create account" }).click()
+  await checkNestedHeader(page)
   await page.getByLabel("Username", { exact: true }).fill(username)
   await page.getByLabel("Display name", { exact: true }).fill("Confirmation target")
   await page.getByLabel("Password", { exact: true }).fill(`initial-${randomUUID()}`)
@@ -38,7 +40,7 @@ test("administrator confirms an account status change", async ({ page }) => {
   expect(target).toMatchObject({ username, active: true })
   const detail = `${users}/${target.id}`
 
-  await page.getByRole("link", { name: "Users", exact: true }).click()
+  await page.getByRole("link", { name: "User Management", exact: true }).click()
   await page.getByLabel("Search").fill(username)
   await page.getByRole("button", { name: username, exact: true }).click()
   const dialog = page.getByRole("dialog", { name: `Deactivate account for ${username}` })
@@ -56,7 +58,7 @@ test("administrator confirms an account status change", async ({ page }) => {
   expect(changed.status()).toBe(200)
   expect(await changed.json()).toMatchObject({ id: target.id, active: false })
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole("status")).toHaveText("Account updated successfully.")
+  await expect(page.locator("main").getByRole("status")).toHaveText("Account updated successfully.")
   await expect(page.getByRole("button", { name: "Activate account" })).toBeVisible()
   const persisted = await page.request.get(detail)
   expect(persisted.status()).toBe(200)
@@ -81,10 +83,10 @@ test("real administrator and self-service account lifecycle", async ({ page, bro
     await page.getByLabel("Username").fill("synthetic-admin")
     await page.getByLabel("Password", { exact: true }).fill(adminPassword)
     await page.getByRole("button", { name: "Sign in" }).click()
-    await expect(page.getByRole("link", { name: "Users", exact: true })).toBeVisible()
+    await expect(page.getByRole("link", { name: "User Management", exact: true })).toBeVisible()
 
     const createBody = { username, display_name: "Synthetic account", password: initial, role: "volunteer" }
-    await page.getByRole("link", { name: "Users", exact: true }).click()
+    await page.getByRole("link", { name: "User Management", exact: true }).click()
     await page.getByRole("button", { name: "Create account" }).click()
     await expect(page.getByRole("heading", { name: "Create account", exact: true })).toBeVisible()
     await page.getByLabel("Username", { exact: true }).fill(username)
@@ -102,14 +104,17 @@ test("real administrator and self-service account lifecycle", async ({ page, bro
     expect(target).not.toHaveProperty("password_hash")
     expect((await page.request.post(users, { headers, data: { ...createBody, username: ` ${username.toUpperCase()} ` } })).status()).toBe(409)
 
-    await page.getByRole("link", { name: "Users", exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/users$/)
+    await page.getByRole("link", { name: "User Management", exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/users$/)
+    await expect(page.getByRole("button", { name: username, exact: true })).toBeVisible()
+    if (process.env.REACH_E2E_SOS_SCREENSHOTS === "1") await page.screenshot({ path: "playwright-report/qa/users.png", animations: "disabled" })
     const result = await page.request.get(users, { params: { search: username, role: "volunteer", active: "true" } })
     expect(await result.json()).toMatchObject({ total: 1, items: [{ id: target.id }] })
 
     expect((await targetSignIn(initial)).status()).toBe(204)
     await me.goto("/dashboard/users")
-    await expect(me.getByRole("link", { name: "Users", exact: true })).toHaveCount(0)
+    await expect(me.getByRole("heading", { name: "Access denied" })).toBeVisible()
+    await expect(me.getByRole("link", { name: "User Management", exact: true })).toHaveCount(0)
     expect((await me.request.get(users)).status()).toBe(403)
     expect((await me.request.patch(`${detail}/role`, { headers, data: { role: "administrator", version: target.version } })).status()).toBe(403)
     await me.goto("/dashboard/profile")
@@ -125,6 +130,7 @@ test("real administrator and self-service account lifecycle", async ({ page, bro
     await displayName.fill("Stale profile edit")
     await me.getByRole("button", { name: "Save profile" }).click()
     await expect(me.getByRole("alert")).toContainText("Your profile changed elsewhere")
+    me.once("dialog", dialog => dialog.accept())
     await me.getByRole("button", { name: "Reload profile" }).click()
     await expect(displayName).toHaveValue("Edited account")
     await displayName.fill("My profile edit")
