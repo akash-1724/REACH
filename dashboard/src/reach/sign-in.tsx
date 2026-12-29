@@ -11,6 +11,7 @@ import {
   LoaderCircle,
 } from "lucide-react"
 import { Brand, RescueScene } from "./public-entry"
+import { startGoogle, useGoogleStatus, useGoogleResult } from "./google-sign-in"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -45,6 +46,9 @@ export function SignIn({
   const [visible, setVisible] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
+  const [googlePending, setGooglePending] = useState(false)
+  const { available: googleAvailable } = useGoogleStatus("availability")
+  const [googleResult, clearGoogleResult] = useGoogleResult()
   const inFlight = useRef(false)
   const { register, handleSubmit, resetField, formState: { errors } } = useForm<Credentials>({
     resolver: zodResolver(loginSchema),
@@ -56,6 +60,7 @@ export function SignIn({
     inFlight.current = true
     setPending(true)
     setError("")
+    clearGoogleResult()
     try {
       await onSubmit(credentials)
     } catch (cause) {
@@ -66,6 +71,24 @@ export function SignIn({
       setPending(false)
     }
   }
+
+  async function googleSignIn() {
+    if (inFlight.current || serviceError) return
+    inFlight.current = true
+    setGooglePending(true)
+    setError("")
+    clearGoogleResult()
+    try {
+      await startGoogle("login")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not start Google sign-in.")
+      inFlight.current = false
+      setGooglePending(false)
+    }
+  }
+
+  const googleMessage = googleResult === "failed" ? "Google sign-in did not finish. Try again or use your REACH password." :
+    googleResult === "cancelled" ? "Google sign-in was cancelled. You can sign in with your REACH password." : ""
 
   return (
     <main className="grid min-h-svh grid-rows-[auto_1fr] bg-background text-foreground lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] lg:grid-rows-none">
@@ -156,14 +179,14 @@ export function SignIn({
               )}
             </div>
 
-            {(error || serviceError) && (
+            {(error || serviceError || googleMessage) && (
               <div
                 role="alert"
                 className={`${alertBannerClass} grid gap-2.5`}
               >
                 <div className="flex items-start gap-2">
                   <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  <span>{serviceError || error}</span>
+                  <span>{serviceError || error || googleMessage}</span>
                 </div>
                 {serviceError && retry && (
                   <Button
@@ -184,7 +207,7 @@ export function SignIn({
               type="submit"
               size="lg"
               className="mt-2 h-10 w-full"
-              disabled={pending || Boolean(serviceError)}
+              disabled={pending || googlePending || Boolean(serviceError)}
             >
               {pending ? (
                 <>
@@ -198,6 +221,12 @@ export function SignIn({
               )}
             </Button>
           </form>
+          {googleAvailable && (
+            <Button type="button" variant="outline" size="lg" className="mt-3 h-10 w-full"
+              disabled={pending || googlePending || Boolean(serviceError)} onClick={() => void googleSignIn()}>
+              {googlePending ? "Opening Google…" : "Continue with Google"}
+            </Button>
+          )}
         </div>
       </section>
     </main>

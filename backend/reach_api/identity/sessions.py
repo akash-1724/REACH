@@ -28,17 +28,22 @@ def login(engine: Engine, username: str, password: str, *, old_token: str | None
         matches = verify_password(account.password_hash if account else None, password)
         if account is None or not matches or not account.active:
             raise InvalidCredentials
-        now = datetime.now(UTC)
-        if (old_digest := token_digest(old_token)) is not None:
-            db.execute(update(BrowserSession).where(
-                BrowserSession.account_id == account.id,
-                BrowserSession.digest == old_digest,
-                BrowserSession.revoked_at.is_(None),
-            ).values(revoked_at=now))
-        token = secrets.token_urlsafe(32)
-        db.add(BrowserSession(digest=sha256(token.encode("ascii")).hexdigest(), account_id=account.id,
-                              issued_at=now, last_activity_at=now))
-        return token
+        return issue_session(db, account, old_token)
+
+
+def issue_session(db: Session, account: Account, old_token: str | None) -> str:
+    """Issue a REACH session for an active account already locked by its authenticator."""
+    now = datetime.now(UTC)
+    if (old_digest := token_digest(old_token)) is not None:
+        db.execute(update(BrowserSession).where(
+            BrowserSession.account_id == account.id,
+            BrowserSession.digest == old_digest,
+            BrowserSession.revoked_at.is_(None),
+        ).values(revoked_at=now))
+    token = secrets.token_urlsafe(32)
+    db.add(BrowserSession(digest=token_digest(token), account_id=account.id,
+                          issued_at=now, last_activity_at=now))
+    return token
 
 
 def lock_valid_session(

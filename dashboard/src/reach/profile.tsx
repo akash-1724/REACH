@@ -11,6 +11,7 @@ import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AccountPasswordField } from "./account-form"
+import { GoogleEnrollment } from "./google-sign-in"
 import { displayNameSchema } from "./account-validation"
 import { confirmDiscardAccountChanges, useUnsavedAccountChanges } from "./use-unsaved-account-changes"
 import {
@@ -402,6 +403,7 @@ export function ProfilePage({ onUnauthorized, onPasswordChanged }: {
               </div>
             </div>
           </form>
+          <GoogleEnrollment />
         </div>
       )}
     </section>

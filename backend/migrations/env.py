@@ -1,6 +1,7 @@
 from alembic import context
 
 from reach_api.persistence import coordination  # noqa: F401 — register coordinator tables
+from reach_api.persistence import google_auth  # noqa: F401 — register Google sign-in tables
 from reach_api.persistence.database import database_engine, postgres_url
 from reach_api.persistence.models import Base
 from reach_api.settings import Settings

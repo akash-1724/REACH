@@ -22,10 +22,19 @@ class Settings(BaseSettings):
     browser_origin: str = "https://localhost"
     insecure_loopback: bool = False
     enable_synthetic_sos: bool = False
+    enable_google_sign_in: bool = False
+    google_client_id: str = ""
+    google_client_secret: SecretStr | None = None
     database_url: SecretStr | None = None
     session_idle_seconds: int = Field(default=1800, ge=1, le=86400)
     session_absolute_seconds: int = Field(default=28800, ge=1, le=604800)
     followup_sweep_seconds: int = Field(default=15, ge=0, le=86400)
+
+    @property
+    def google_sign_in_configured(self) -> bool:
+        secret = self.google_client_secret
+        return bool(self.enable_google_sign_in and self.google_client_id.strip()
+                    and secret and secret.get_secret_value().strip())
 
     @model_validator(mode="after")
     def validate_session_lifetimes(self) -> "Settings":

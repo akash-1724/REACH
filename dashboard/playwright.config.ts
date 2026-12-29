@@ -10,6 +10,7 @@ if (!python || !api || !port || !/^\d+$/.test(port) ||
   throw new Error("Run the browser suite with backend/tests/run_browser.py through run_postgres.py.")
 }
 const origin = `http://127.0.0.1:${port}`
+const apiModule = performanceRun ? "reach_api" : "tests.google_provider_fixture"
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,7 +22,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `"${python}" -m reach_api`,
+      command: `"${python}" -m ${apiModule}`,
       cwd: fileURLToPath(new URL("../backend/", import.meta.url)),
       url: `${api}/api/v1/health/ready`,
       reuseExistingServer: false,

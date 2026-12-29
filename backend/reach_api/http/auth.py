@@ -63,9 +63,13 @@ def sign_in(payload: LoginInput, request: Request) -> Response:
     except InvalidCredentials:
         raise ApiProblem(401, "invalid_credentials", "The username or password is incorrect.") from None
     response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    set_session_cookie(response, config, token)
+    return response
+
+
+def set_session_cookie(response: Response, config: Settings, token: str) -> None:
     response.set_cookie(cookie_name(config), token, max_age=config.session_absolute_seconds,
                         secure=secure_cookie(config), httponly=True, samesite="lax", path="/")
-    return response
 
 
 def session_required() -> ApiProblem:

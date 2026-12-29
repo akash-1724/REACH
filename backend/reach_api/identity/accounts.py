@@ -60,7 +60,7 @@ def _lock_management(db: Session) -> BootstrapState:
     return db.scalars(select(BootstrapState).where(BootstrapState.id == 1).with_for_update()).one()
 
 
-def _authorize_operator(db: Session, username: str, password: str) -> None:
+def _authorize_operator(db: Session, username: str, password: str) -> Account:
     try:
         username = canonical_username(username)
     except ValueError:
@@ -70,6 +70,7 @@ def _authorize_operator(db: Session, username: str, password: str) -> None:
     matches = verify_password(actor.password_hash if actor else None, password)
     if actor is None or not matches or not actor.active or actor.role != Role.ADMINISTRATOR:
         raise InvalidCredentials("Operator authentication failed.")
+    return actor
 
 
 def _insert_account(db: Session, username: str, encoded_password: str, role: Role, display_name: str | None = None) -> UUID:

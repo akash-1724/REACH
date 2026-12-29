@@ -128,7 +128,7 @@ it("does not claim logout success on service failure", async () => {
   await screen.findByRole("heading", { name: "Sign in" })
   expect(confirm).toHaveBeenCalledTimes(3)
   expect(screen.queryByText(volunteer.username)).toBeNull()
-  expect(fetch).toHaveBeenLastCalledWith("/api/v1/auth/logout", expect.objectContaining({ method: "POST" }))
+  expect(fetch).toHaveBeenCalledWith("/api/v1/auth/logout", expect.objectContaining({ method: "POST" }))
 })
 
 it.each(["","/synthetic","/case-7"])("keeps legacy incident route %s with query and fragment",async suffix=>{
@@ -163,7 +163,7 @@ it("offers only staff entry on the public page", async () => {
   start("/")
   fireEvent.click(await screen.findByRole("link", { name: "Staff sign-in" }))
   await screen.findByRole("heading", { name: "Sign in" })
-  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/v1/auth/me", "/api/v1/auth/google/availability"])
 })
 
 it.each(["/", "/login"])("restores a coordinator session from %s before other grants", async path => {

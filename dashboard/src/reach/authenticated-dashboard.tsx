@@ -157,6 +157,10 @@ export function AuthenticatedDashboard() {
 
   const { principal } = state
   const { permissions } = principal
+  // A callback that could not recover its attempt cannot tell enrollment from sign-in.
+  if (location.pathname === "/login" && new URLSearchParams(location.search).get("google") === "failed") {
+    return <Navigate replace to="/profile?google=failed" />
+  }
   const from: unknown = location.state?.from
   if (location.pathname === "/login" && typeof from === "string" && /^\/(?![\\/])/.test(from)) {
     const target = new URL(from, window.location.origin)

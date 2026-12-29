@@ -54,6 +54,9 @@ rescue team, shelter manager, affected individual and authorised caregiver.
 manages accounts; a disaster coordinator works on incidents in assigned
 record scopes. Neither username nor password is installed by default.
 
+See [Google sign-in on loopback](docs/google-sign-in.md) for optional Google
+client configuration and account-link approval.
+
 Sign in through the dashboard URL that matches `REACH_BROWSER_ORIGIN`.
 If you have more than one local instance running, first check
 `<dashboard-origin>/api/v1/health/ready`. A `503` means the instance

@@ -1,21 +1,24 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom"
+import { BrowserRouter, Link, MemoryRouter, Route, Routes } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 import { ProfilePage } from "./profile"
 
 const profile = { username: "volunteer", display_name: "Old name", role: "volunteer", active: true, created_at: null, updated_at: null, version: 2 }
 const json = (value: unknown) => new Response(JSON.stringify(value), { status: 200 })
+const mockProfileFetch = (fetch: (url: string, options: unknown) => unknown) =>
+  vi.stubGlobal("fetch", (url: string, options: unknown) => url === "/api/v1/auth/google/enrollment"
+    ? Promise.resolve(json({ available: false })) : fetch(url, options))
 const start = () => {
   const onUnauthorized = vi.fn(), onPasswordChanged = vi.fn()
-  render(<ProfilePage onUnauthorized={onUnauthorized} onPasswordChanged={onPasswordChanged} />)
+  render(<MemoryRouter><ProfilePage onUnauthorized={onUnauthorized} onPasswordChanged={onPasswordChanged} /></MemoryRouter>)
   return { onUnauthorized, onPasswordChanged }
 }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 it("saves only the display name with the latest version", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(json({ ...profile, display_name: "New name", version: 3 })).mockResolvedValueOnce(json({ ...profile, display_name: "Again", version: 4 }))
-  vi.stubGlobal("fetch", fetch); start()
+  mockProfileFetch(fetch); start()
   const name = await screen.findByLabelText("Display name")
   fireEvent.change(name, { target: { value: "New name" } }); fireEvent.click(screen.getByText("Save profile"))
   await screen.findByText("Profile saved.")
@@ -28,7 +31,7 @@ it("saves only the display name with the latest version", async () => {
 
 it("preserves edits on conflict until explicit reload", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(new Response(null, { status: 409 })).mockResolvedValueOnce(json({ ...profile, display_name: "Server", version: 3 }))
-  vi.stubGlobal("fetch", fetch); start()
+  mockProfileFetch(fetch); start()
   const name = await screen.findByLabelText("Display name") as HTMLInputElement
   fireEvent.change(name, { target: { value: "Draft" } }); fireEvent.click(screen.getByText("Save profile"))
   await screen.findByRole("alert")
@@ -42,7 +45,7 @@ it("preserves edits on conflict until explicit reload", async () => {
 
 it("clears password fields and requests reauthentication after success", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(new Response(null, { status: 204 }))
-  vi.stubGlobal("fetch", fetch); const callbacks = start()
+  mockProfileFetch(fetch); const callbacks = start()
   const current = await screen.findByLabelText("Current password") as HTMLInputElement
   const next = screen.getByLabelText("New password") as HTMLInputElement
   const confirm = screen.getByLabelText("Confirm new password") as HTMLInputElement
@@ -62,7 +65,7 @@ it("clears password fields and requests reauthentication after success", async (
 
 it("handles rejected passwords and unauthorized profile reads", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(new Response(null, { status: 400 }))
-  vi.stubGlobal("fetch", fetch); start()
+  mockProfileFetch(fetch); start()
   fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "wrong" } })
   fireEvent.change(screen.getByLabelText("New password"), { target: { value: "new-password-long" } })
   fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "new-password-long" } })
@@ -79,7 +82,7 @@ it("retains edits after a recoverable failure and guards links, browser Back and
   const fetch = vi.fn()
     .mockResolvedValueOnce(json(profile))
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
-  vi.stubGlobal("fetch", fetch)
+  mockProfileFetch(fetch)
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
   window.history.replaceState({ idx: 0 }, "", "/overview")
   window.history.pushState({ idx: 1 }, "", "/profile")

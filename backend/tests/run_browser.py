@@ -23,9 +23,11 @@ from reach_api.app import create_app
 from reach_api.settings import Settings
 from reach_api.identity.accounts import bootstrap, provision
 from reach_api.identity.credentials import MAX_PASSWORD_LENGTH
+from reach_api.identity.google_accounts import manage_google_link
 from reach_api.identity.roles import Role
 from reach_api.persistence.database import database_engine, postgres_url
 from reach_api.persistence.models import CoordinatorScope, RecordScope
+from tests.google_provider_fixture import CLIENT_ID, EMAIL, USERNAME
 
 
 def seed_sos_coordinators(engine, admin_password: str) -> dict[str, str]:
@@ -133,6 +135,16 @@ def main() -> int:
             for i in range(4):
                 fixture_env[f"REACH_DIALOG_CASES_{i}"] = seed_review_reports(
                     raw, fixture_env[f"REACH_DIALOG_PASSWORD_{i}"], f"dialog-reviewer-{i}")
+            password = secrets.token_urlsafe(32)
+            owner = provision(engine, "synthetic-admin", admin_password, USERNAME, password, Role.DISASTER_COORDINATOR)
+            with Session(engine) as db, db.begin():
+                scope = RecordScope(name="Synthetic Google district")
+                db.add(scope)
+                db.flush()
+                db.add(CoordinatorScope(scope_id=scope.id, user_id=owner))
+            manage_google_link(engine, "synthetic-admin", admin_password, USERNAME, "approve", email=EMAIL)
+            fixture_env.update(REACH_E2E_GOOGLE_PASSWORD=password, REACH_ENABLE_GOOGLE_SIGN_IN="true",
+                               REACH_GOOGLE_CLIENT_ID=CLIENT_ID, REACH_GOOGLE_CLIENT_SECRET="synthetic-test-client")
     finally:
         engine.dispose()
 
