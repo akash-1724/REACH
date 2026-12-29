@@ -16,4 +16,4 @@
 
 - [x] 3.1 Add the optional Google entry point and a signed-in enrollment control. Verify keyboard operation and clear success, cancellation and failure states while preserving password sign-in.
 - [x] 3.2 Run Chromium journeys with the synthetic provider backed by the local API and disposable PostgreSQL, including both sign-in methods, enrollment, role and scope preservation, logout and link revocation.
-- [ ] 3.3 Run backend and dashboard regressions, production build and strict OpenSpec validation. Record any separately authorised real-Google loopback smoke test, or mark it unverified if the client or approved accounts are unavailable.
+- [x] 3.3 Run backend and dashboard regressions, production build and strict OpenSpec validation. Record any separately authorised real-Google loopback smoke test, or mark it unverified if the client or approved accounts are unavailable.

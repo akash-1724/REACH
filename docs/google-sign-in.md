@@ -56,3 +56,8 @@ The fixture signs synthetic identity tokens and supplies a test key set to
 the real validation code. It does not approve real addresses or use Google
 credentials. Live Google sign-in remains unverified until an authorised
 operator configures a client and an approved user completes the flow.
+
+Verification: 100 PostgreSQL tests, 106 dashboard tests and 15 Chromium
+journeys passed. The focused Google tests and browser journey passed again
+after tightening audience validation and improving callback and timeout
+recovery. Lint, the production build and strict OpenSpec validation passed.
