@@ -1,6 +1,10 @@
 # REACH
 Final Year Project
 
+Start with the [team handoff](docs/team-handoff.md) to run a local demo,
+or the [contributor and agent guide](docs/contributor-guide.md) to find
+implementation entry points, test commands and the active roadmap.
+
 ## Implementation progress
 
 This milestone is **loopback-only and synthetic-data-only**. Do not use real accounts, people, or emergency records, or expose this build to the LAN or internet. The FastAPI service provides Alembic migrations, database health, restricted operator account provisioning, password authentication, revocable browser sessions and server-side authorization. The dashboard uses the real API and displays server-confirmed identity and grants. Operational screens remain disconnected previews; the identity milestone does not satisfy the SRS requirements for incident or household record-level access.
