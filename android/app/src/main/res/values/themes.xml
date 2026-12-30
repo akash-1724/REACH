@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ReachStartupTheme" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B1729</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/reach_wave</item>
+        <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
+    </style>
+</resources>

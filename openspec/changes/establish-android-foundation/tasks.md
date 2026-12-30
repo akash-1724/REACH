@@ -4,7 +4,7 @@ Apply only to synthetic data and emulator loopback. The authentication foundatio
 
 ## 1. Native project and transport
 
-- [ ] 1.1 Scaffold `android/` with the Gradle wrapper, version catalog, native Kotlin/Compose Material 3, navigation, ViewModel/coroutine and test runners. Pin and document the compatible toolchain and emulator image; verify the project builds and a starter screen launches. Do not claim a product minimum SDK based on this test image.
+- [x] 1.1 Scaffold `android/` with the Gradle wrapper, version catalog, native Kotlin/Compose Material 3, navigation, ViewModel/coroutine and test runners. Pin and document the compatible toolchain and emulator image; verify the project builds and a starter screen launches. Do not claim a product minimum SDK based on this test image.
 - [ ] 1.2 Add debug/release environment boundaries, scoped Retrofit/OkHttp, and connectivity monitoring. Document `adb reverse`, backend bind and exact Origin settings, synthetic provisioning and how to switch between Android and dashboard runs without changing dashboard defaults. Verify loopback-only cleartext in debug, disabled cleartext in release, no identity redirects, and API-unavailable feedback when a network is reported.
 
 ## 2. Mobile identity and navigation
@@ -14,8 +14,10 @@ Apply only to synthetic data and emulator loopback. The authentication foundatio
 
 ## 3. Room infrastructure
 
-- [ ] 3.1 Add a versioned Room database, exported schema, DAO and repository seam for synthetic non-sensitive metadata. Instrument a close/reopen test; verify local data never determines role/access and no credential, session, identity or operational records enter Room.
+- [x] 3.1 Add a versioned Room database, exported schema, DAO and repository seam for synthetic non-sensitive metadata. Instrument a close/reopen test; verify local data never determines role/access and no credential, session, identity or operational records enter Room.
 
 ## 4. Integrated verification
 
 - [ ] 4.1 Run the Android debug build, JVM tests and connected instrumentation suite. With disposable PostgreSQL and the real loopback FastAPI service, verify both role homes and an unsupported role, process-restart revalidation, offline and unavailable API recovery, successful logout and rejection of the old session. Check the host listener remains loopback-only and run strict OpenSpec validation. Record commands, target image, test counts and limits in the README; keep all deferred security tasks unchecked.
+
+The [shared Android checkpoint](../../../docs/android-development.md#verification-checkpoint--2026-12-30) records the first successful build, device launch and metadata database reopen. The remaining foundation acceptance checks stay open.

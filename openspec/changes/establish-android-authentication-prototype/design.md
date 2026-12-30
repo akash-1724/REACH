@@ -2,7 +2,7 @@
 
 ## Context
 
-See the [proposal](proposal.md), [account shell](specs/android-account-shell/spec.md) and [session protection](specs/android-session-protection/spec.md). There is no tracked Android module, manifest, Kotlin source or Gradle wrapper. The active [Android foundation](../establish-android-foundation/design.md) is at 0/6. Its five requirements and nine scenarios remain acceptance criteria. The active [authentication foundation](../establish-authentication-foundation/tasks.md) has four outstanding security tasks.
+See the [proposal](proposal.md), [account shell](specs/android-account-shell/spec.md) and [session protection](specs/android-session-protection/spec.md). The Android project now lives in `android/`; see the [development guide](../../../docs/android-development.md) for the toolchain and first verification checkpoint. The active [Android foundation](../establish-android-foundation/design.md) remains the source of its five requirements and nine acceptance scenarios. The active [authentication foundation](../establish-authentication-foundation/tasks.md) has four outstanding security tasks.
 
 ### Sources and boundaries
 
@@ -32,7 +32,7 @@ See the [proposal](proposal.md), [account shell](specs/android-account-shell/spe
 
 Apply the [foundation checklist](../establish-android-foundation/tasks.md) once. It owns scaffold and transport (1.1–1.2), session and role navigation (2.1–2.2), Room (3.1) and base verification (4.1). Apply the protection constraints below from the first persisted cookie. Reuse the resulting components and evidence in this change; complete and verify the foundation before accepting the account shell. Keep separate checklists and archive decisions. A second mobile project or competing `android-foundation` delta would split ownership.
 
-Use a single `:app` module, Gradle Kotlin DSL, a version catalog and a checked-in wrapper. Proposed test baseline: compile and target API 37.0, minimum API 26 for this development build only. Reassess product minimum and device coverage before release. No approved stack substitution proposed.
+Use a single `:app` module, Gradle Kotlin DSL, a version catalog and a checked-in wrapper. Compile against API 37.1: the first Gradle metadata check showed that Compose 1.13.1 in the pinned BOM requires it, and [AGP 9.4.1 supports it](https://developer.android.com/studio/releases#api-level-support). Keep target API 37.0, the API 37.0 emulator image and minimum API 26 for this development build. Reassess product minimum and device coverage before release. No dependency versions were changed for this correction.
 
 | Candidate pins for the first sync | Reason and verification |
 |---|---|

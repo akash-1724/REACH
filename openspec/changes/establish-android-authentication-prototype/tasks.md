@@ -4,17 +4,17 @@ Begin only after review and explicit approval to apply. Use the [design](design.
 
 ## 1. Workstation and foundation integration
 
-- [ ] 1.1 Recheck the inventory and configure session-local JBR and SDK paths. Install missing stable SDK Command-line Tools after license review and verify `sdkmanager.bat` and `avdmanager.bat` from OpenCode. Record Java, SDK, ADB and acceleration versions in the setup guide.
-- [ ] 1.2 Install the API 37 x86_64 emulator image if no suitable image exists. Create or reuse the AVD and verify boot completion, `adb devices -l` and serial-specific commands from OpenCode. Record the image revision and document launch, stop and troubleshooting for limited RAM.
-- [ ] 1.3 Integrate foundation 1.1 in one Studio project. Generate and check in the pinned Gradle wrapper and distribution checksum. Verify Studio sync, `gradlew.bat --version`, `:app:assembleDebug` and `:app:lintDebug` without relying on system Gradle. Check Kotlin DSL, catalog pins, Java/Kotlin target alignment, Compose and Room processing; document resolved versions and review any deviation.
-- [ ] 1.4 Exercise foundation 1.2 using configurable debug settings and `adb reverse`. Install the APK, launch the activity with ADB and reach FastAPI readiness from the emulator. Verify loopback-only binding and absence of development transport and secrets in release configuration. Document repeatable commands and teardown.
+- [x] 1.1 Recheck the inventory and configure session-local JBR and SDK paths. Install missing stable SDK Command-line Tools after license review and verify `sdkmanager.bat` and `avdmanager.bat` from OpenCode. Record Java, SDK, ADB and acceleration versions in the setup guide.
+- [x] 1.2 Install the API 37 x86_64 emulator image if no suitable image exists. Create or reuse the AVD and verify boot completion, `adb devices -l` and serial-specific commands from OpenCode. Record the image revision and document launch, stop and troubleshooting for limited RAM.
+- [x] 1.3 Integrate foundation 1.1 in one Studio project. Generate and check in the pinned Gradle wrapper and distribution checksum. Verify Studio sync, `gradlew.bat --version`, `:app:assembleDebug` and `:app:lintDebug` without relying on system Gradle. Check Kotlin DSL, catalog pins, Java/Kotlin target alignment, Compose and Room processing; document resolved versions and review any deviation.
+- [x] 1.4 Exercise foundation 1.2 using configurable debug settings and `adb reverse`. Install the APK, launch the activity with ADB and reach FastAPI readiness from the emulator. Verify loopback-only binding and absence of development transport and secrets in release configuration. Document repeatable commands and teardown.
 
 ## 2. Session and network protection
 
-- [ ] 2.1 Extend the foundation Retrofit/OkHttp client with the two profile calls and password change. Add JVM HTTP tests for exact methods, JSON keys including null, bodyless 204, bounded timeouts, exact Origin, endpoint and cookie scope, deletion, redirect refusal and no mutation replay.
+- [x] 2.1 Extend the foundation Retrofit/OkHttp client with the two profile calls and password change. Add JVM HTTP tests for exact methods, JSON keys including null, bodyless 204, bounded timeouts, exact Origin, endpoint and cookie scope, deletion, redirect refusal and no mutation replay.
 - [ ] 2.2 Apply Tink and Keystore protection as part of foundation 2.1 before persisting any cookie. Instrument restart, corruption, missing key, unavailable storage and backup exclusion. Verify that persistent data, Room, saved state, previews and logs contain no plaintext secrets and that storage failure blocks access.
 - [ ] 2.3 Serialize lifecycle, logout and account changes in the shared session coordinator. Use coroutine tests for stale responses including late cookies, foreground validation, process recreation, pending logout, 204/401 cleanup, service failures and lost write responses. Document recovery and key-loss behavior.
-- [ ] 2.4 Reuse foundation 3.1 and run its instrumented Room close/reopen check. Confirm exported schemas contain only non-sensitive metadata and offline access to that fixture never permits account navigation.
+- [x] 2.4 Reuse foundation 3.1 and run its instrumented Room close/reopen check. Confirm exported schemas contain only non-sensitive metadata and offline access to that fixture never permits account navigation.
 
 ## 3. Entry, navigation and recovery
 
@@ -32,8 +32,12 @@ Begin only after review and explicit approval to apply. Use the [design](design.
 
 ## 5. Integrated acceptance
 
-- [ ] 5.1 Run `:app:assembleDebug`, `:app:lintDebug`, `:app:testDebugUnitTest` and `:app:connectedDebugAndroidTest` from the wrapper. Reinstall and launch the resulting APK from OpenCode. Record build, image, commands, test counts and any skips; exclude fixtures and mock authentication from the live app.
+- [x] 5.1 Run `:app:assembleDebug`, `:app:lintDebug`, `:app:testDebugUnitTest` and `:app:connectedDebugAndroidTest` from the wrapper. Reinstall and launch the resulting APK from OpenCode. Record build, image, commands, test counts and any skips; exclude fixtures and mock authentication from the live app.
 - [ ] 5.2 Verify foundation 4.1 against migrated disposable PostgreSQL and real loopback FastAPI. Use provisioned synthetic accounts for both eligible roles and an unsupported role. Check invalid credentials, disabled account, force-stop/restart, foreground validation, sign-out, Back, idle and absolute expiry, revocation and rejection of the previous session.
 - [ ] 5.3 Interrupt and restore the tunnel during validation and logout, restart while logout is pending and confirm safe retry. Exercise real profile save, clear and concurrent edit from the dashboard. Verify logout leaves the other client valid, then change password and confirm both old sessions and the old password fail while the replacement succeeds.
 - [ ] 5.4 Run the [documented disposable PostgreSQL and Chromium suites](../../../README.md) including browser Origin, session, Google and account regressions. Run dashboard `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build`. Record failures separately from Android checks.
 - [ ] 5.5 Map evidence to both Android checklists and scenarios. Remove the temporary tunnel and test data, confirm dashboard settings are unchanged and review tracked files for secrets. Run `openspec.cmd validate --all --strict` and `git diff --check`. Record limitations and keep implementation, independent verification and archive status separate on the roadmap.
+
+## Verification checkpoint · 2026-12-30
+
+See the [test results and remaining checks](../../../docs/android-development.md#verification-checkpoint--2026-12-30). Android Studio sync, the build, emulator launch, 8 JVM tests, 6 connected tests (including live FastAPI readiness) and lint passed. Manual sign-in and account flows were exercised with synthetic accounts. The profile load error and caregiver logout retry recovered; they remain follow-ups under 3.4, 4.1 and 5.3. The remaining boxes include coverage beyond this smoke run.
