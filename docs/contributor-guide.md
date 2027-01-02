@@ -1,5 +1,7 @@
 # REACH contributor and agent guide
 
+Run [isolated Compose checks](team/docker-maintenance.md) for backend, dashboard and Chromium changes. Follow [AGENTS.md](../AGENTS.md) and keep device tests native.
+
 Use the [team handoff](team-handoff.md) to run the app. For product behavior,
 start with [the SRS](REACH_SRS.pdf), [the SDD](SDD.pdf), and the relevant
 OpenSpec change. The version printed in the checked-in SRS is v1.1;

@@ -1,5 +1,7 @@
 # REACH team handoff
 
+Use the [Docker quickstart](team/docker-quickstart.md) for independent local environments. The native fallback and optional scope setup follow.
+
 REACH is a disaster coordination dashboard. The current demo runs on loopback
 with synthetic incident records. It does not dispatch assistance. The React
 dashboard sends same-origin requests through Vite to FastAPI; PostgreSQL holds

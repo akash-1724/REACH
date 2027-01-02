@@ -67,7 +67,8 @@ def main():
 
     settings = Settings()
     url = postgres_url(settings.database_url)
-    if not (url.database or "").startswith("reach_test_") or not loopback(url.host or ""):
+    from tests.compose_database import isolated_service
+    if not (url.database or "").startswith("reach_test_") or not (loopback(url.host or "") or isolated_service(url)):
         raise SystemExit("Synthetic Google fixture requires the disposable local database.")
     if sys.argv[1:] == ["revoke"]:
         revoke_fixture_link(settings)

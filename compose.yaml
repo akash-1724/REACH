@@ -1,0 +1,73 @@
+x-db: &postgres
+  image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 3s
+    timeout: 3s
+    retries: 30
+
+x-backend: &backend
+  build: {context: ., target: api}
+  networks: [data]
+  depends_on:
+    db: {condition: service_healthy}
+  environment: &settings
+    REACH_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    REACH_BROWSER_ORIGIN: http://127.0.0.1:${WEB_PORT}
+    REACH_INSECURE_LOOPBACK: "true"
+
+services:
+  db:
+    <<: *postgres
+    networks: [data]
+    volumes: [pgdata:/var/lib/postgresql]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run Setup-REACH first}
+  migrate:
+    <<: *backend
+    command: [python, container.py, migrate]
+  api:
+    <<: *backend
+    networks: [data, clients]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      <<: *settings
+      REACH_ENABLE_GOOGLE_SIGN_IN: ${REACH_ENABLE_GOOGLE_SIGN_IN:-false}
+      REACH_GOOGLE_CLIENT_ID: ${REACH_GOOGLE_CLIENT_ID:-}
+      REACH_GOOGLE_CLIENT_SECRET: ${REACH_GOOGLE_CLIENT_SECRET:-}
+      REACH_ENABLE_SYNTHETIC_SOS: ${REACH_ENABLE_SYNTHETIC_SOS:-false}
+    volumes:
+      - ./backend/reach_api:/app/backend/reach_api:ro
+    ports: ["127.0.0.1:${API_PORT}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen('http://127.0.0.1:8000/api/v1/health/'+s,timeout=3) for s in ('live','ready')]"]
+      interval: 5s
+      timeout: 8s
+      retries: 18
+  web:
+    build: {context: ., target: web}
+    networks: [clients]
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      REACH_API_TARGET: http://api:8000
+      REACH_CONTAINER_WEB: "1"
+      VITE_POLL: ${VITE_POLL:-false}
+    ports: ["127.0.0.1:${WEB_PORT}:5173"]
+    volumes:
+      - ./dashboard/src:/app/dashboard/src:ro
+      - ./dashboard/public:/app/dashboard/public:ro
+      - ./dashboard/index.html:/app/dashboard/index.html:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/v1/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+networks:
+  data: {internal: true}
+  clients: {}
+volumes:
+  pgdata: {}

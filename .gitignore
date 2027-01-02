@@ -27,6 +27,12 @@ test-results/
 
 # Database exports
 backups/
+.reach/
+*.sql.gz
+*.safetensors
+*.onnx
+/datasets/
+/models/
 *.dump
 
 # OS & editor files

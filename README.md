@@ -1,4 +1,6 @@
 # REACH
+
+For local Docker development see the [team quickstart](docs/team/docker-quickstart.md) and [verification record](docs/team/docker-verification.md). Native instructions remain available below.
 Final Year Project
 
 Start with the [team handoff](docs/team-handoff.md) to run a local demo,
