@@ -1,13 +1,141 @@
 # REACH
 
-For local Docker development see the [team quickstart](docs/team/docker-quickstart.md) and [verification record](docs/team/docker-verification.md). Native instructions remain available below.
-Final Year Project
+REACH is a disaster coordination prototype with a React dashboard, a FastAPI backend, PostgreSQL and a native Android app. **Use synthetic data on your own computer only.** This build does not dispatch emergency services.
 
-Start with the [team handoff](docs/team-handoff.md) to run a local demo,
-or the [contributor and agent guide](docs/contributor-guide.md) to find
-implementation entry points, test commands and the active roadmap.
+[Install on Windows](#install-on-windows) · [Sample logins](#sample-user-ids-and-passwords) · [Coordinator setup](#give-the-coordinator-a-demo-district) · [Daily use](#daily-use) · [Android](#android-studio) · [Troubleshooting](#troubleshooting)
 
-## Implementation progress
+## Install on Windows
+
+1. Install [GitHub Desktop](https://desktop.github.com/) and [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/). Follow the [WSL 2 setup guide](https://learn.microsoft.com/windows/wsl/install) if needed. Enable virtualization, restart if prompted, then open Docker Desktop and wait for the Linux engine to start. Keep at least 10 GiB free on the project drive and check Docker's disk allocation.
+2. In GitHub Desktop choose **File → Clone repository → URL**. Paste `https://github.com/akash-1724/REACH.git`, choose a local folder and click **Clone**. Use **Repository → Show in Explorer**. You should see `compose.yaml` and six REACH batch files. If testing before the Docker changes are merged, select `containerize-reach-development-environment` under **Current branch** first.
+3. Double-click **Setup-REACH.bat**. It generates private settings, builds the images, initializes PostgreSQL 18, runs Alembic and starts the API and dashboard. Keep the terminal open while the first downloads finish. You do not need separate Python, Node.js or PostgreSQL installations for Docker mode.
+4. At the administrator prompt, type **YES**, enter `admin`, then enter and confirm a private password. The password stays invisible while you type. You can skip this prompt and use the bootstrap command below later.
+5. Open [REACH sign-in](http://127.0.0.1:5173/login) and use the administrator you just created. [API readiness](http://127.0.0.1:8000/api/v1/health/ready) should show `{"status":"ready"}`. If the browser opens before you finish setup, return to the terminal to finish creating the administrator.
+
+Each teammate gets a separate local database. Pulling code does not copy accounts, passwords or reports. Google sign-in is optional and disabled by default.
+
+### Linux and macOS
+
+Install [Git](https://git-scm.com/downloads), [Docker with Compose](https://docs.docker.com/compose/install/) and OpenSSL. Start Docker, then run these commands in a terminal.
+
+```sh
+git clone https://github.com/akash-1724/REACH.git
+cd REACH
+sh scripts/setup.sh
+```
+
+To test before the Docker changes are merged, add `--branch containerize-reach-development-environment` to the clone command. Use `sh scripts/setup.sh backend` for API and database only. Stop with `docker compose -f compose.yaml stop`. Follow the same account steps below. See [portable commands and maintenance](docs/team/docker-maintenance.md) for details. The Windows path has the most testing.
+
+## Sample user IDs and passwords
+
+**These are public examples, not preinstalled logins.** They work only if you create the matching accounts and enter those passwords. Use them only for a disposable, local demonstration. Choose unique private passwords for any database you keep. Never reuse a personal password or paste passwords into commands.
+
+| Role | User ID | Example password | What to try |
+|---|---|---|---|
+| Administrator | `admin` | `Demo-Admin-482!` | Create accounts and manage roles |
+| Disaster coordinator | `coordinator` | `Demo-Coord-593!` | Review incidents and alerts after district assignment |
+| Affected individual | `reporter` | `Demo-Report-614!` | Sign in and check the profile |
+| Authorised caregiver | `caregiver` | `Demo-Carer-725!` | Check caregiver sign-in and profile |
+| Rescue team | `rescue` | `Demo-Rescue-836!` | Check role and profile |
+| Volunteer | `volunteer` | `Demo-Helper-947!` | Check personal account access |
+| Shelter manager | `shelter` | `Demo-Shelter-158!` | Check role and profile |
+
+### Create the accounts
+
+Run commands from the repository root with the API running. On Windows, use **Open in Terminal** in the project folder. **Skip bootstrap if you created an administrator during setup.** It works only once per database.
+
+```sh
+docker compose -f compose.yaml exec api python -m reach_api.manage bootstrap admin
+```
+
+Sign in as the administrator and use **User Management → Create account**, or run the commands below one at a time. Replace `admin` after `--operator` if you chose a different administrator name. Each command asks for the administrator password first, then the new user's password twice. Passwords must be 12–128 characters. Create only the roles you need.
+
+```sh
+docker compose -f compose.yaml exec api python -m reach_api.manage provision coordinator --operator admin --role disaster_coordinator
+docker compose -f compose.yaml exec api python -m reach_api.manage provision reporter --operator admin --role affected_individual
+docker compose -f compose.yaml exec api python -m reach_api.manage provision caregiver --operator admin --role authorised_caregiver
+docker compose -f compose.yaml exec api python -m reach_api.manage provision rescue --operator admin --role rescue_team
+docker compose -f compose.yaml exec api python -m reach_api.manage provision volunteer --operator admin --role volunteer
+docker compose -f compose.yaml exec api python -m reach_api.manage provision shelter --operator admin --role shelter_manager
+```
+
+Sign out before switching users. If an account already exists, use the administrator's account management screen to reset its password. The generated PostgreSQL password in `.env` is separate from every app login.
+
+## Give the coordinator a demo district
+
+A new database contains no incidents. An administrator manages users, while a coordinator needs a district assignment to see incident records. For a fresh synthetic database with the default database settings and a new `coordinator` account, open PostgreSQL from the repository root.
+
+```sh
+docker compose -f compose.yaml exec db psql -U reach -d reach
+```
+
+Paste the following SQL **inside psql**. It assigns a district without creating incidents.
+
+```sql
+WITH demo_scope AS (
+  INSERT INTO record_scope (id, name)
+  SELECT gen_random_uuid(), 'Synthetic demo district'
+  FROM account
+  WHERE username = 'coordinator' AND active AND role = 'disaster_coordinator'
+  ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+  RETURNING id
+)
+INSERT INTO coordinator_scope (scope_id, user_id)
+SELECT demo_scope.id, account.id
+FROM demo_scope
+CROSS JOIN account
+WHERE account.username = 'coordinator'
+  AND account.active AND account.role = 'disaster_coordinator'
+ON CONFLICT DO NOTHING;
+```
+
+Type `\q` and press Enter to leave psql. Sign back in as `coordinator`. For optional synthetic intake, set `REACH_ENABLE_SYNTHETIC_SOS=true` in the root `.env` and restart. Use exactly one eligible district. See the [incident API guide](docs/incident-api.md) for the reporting workflow.
+
+## Daily use
+
+| Windows launcher | What it does |
+|---|---|
+| **Setup-REACH.bat** | First setup or repair missing settings |
+| **Start-REACH.bat** | Choose **1** for the full app, **2** for backend only, **3** for Android or **4** for automated tests |
+| **Check-REACH.bat** | Show services and check readiness |
+| **Restart-REACH.bat** | Rebuild changed dependencies, apply migrations and resume the previous mode |
+| **Backup-REACH.bat** | Save a timestamped dump and checksum under `backups/` |
+| **Stop-REACH.bat** | Stop the project and keep the database |
+
+The Start menu also offers **5** status, **6** logs, **7** restart, **8** stop, **9** backup and **10** exit. Exiting the menu leaves services running. Edit source normally for hot reload. Before pulling team updates, protect local edits and back up important synthetic data. Pull in GitHub Desktop, restart and check readiness.
+
+For testing and recovery see [isolated test commands and backup restoration](docs/team/docker-maintenance.md). Keep the root `.env`, dumps and checksums private. Never delete volumes to fix a startup error.
+
+## Android Studio
+
+Keep [Android Studio](https://developer.android.com/studio), the SDK, ADB and emulator on the host. Install SDK Platform 37.1, Platform Tools and Emulator. Follow the [Android setup guide](docs/android-development.md) to create and boot `REACH_API_37` or authorize a USB device. Open the `android/` folder in Android Studio.
+
+Choose **Start-REACH.bat → 3** and select the device serial if prompted. With the default ports, run the following from the repository root in PowerShell.
+
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+Set-Location android
+.\gradlew.bat :app:installDebug -PreachApiPort=8000 "-PreachBrowserOrigin=http://127.0.0.1:5173"
+```
+
+Open REACH on the device and sign in with a provisioned account. If the launcher prints different properties, use those instead. ADB reverse connects the device to the API. Do not expose a LAN port. This Docker branch includes the authentication prototype. The separate Android SOS change is required for household, caregiver consent and offline reporting tests.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Batch files missing | Check the current GitHub Desktop branch and open the repository root. |
+| Docker unavailable | Start Docker Desktop, check Linux containers and WSL 2, then run Setup again. |
+| Login rejected | Confirm you created the account on this computer. Use the password entered during provisioning. |
+| Port busy | Change `WEB_PORT` or `API_PORT` in the root `.env` and restart. Use the printed URL. Do not substitute `localhost` for `127.0.0.1`. |
+| Dashboard empty | Check the role, district and whether any synthetic reports exist. |
+| API unavailable | Run Check, then Start menu **6**. Share only redacted errors. |
+| Migration error | Record the revision IDs and contact the backend owner. Keep the original volume and matching checkout. |
+| Google sign-in unavailable | Password login works without Google. For optional setup see [Google sign-in](docs/google-sign-in.md) and [Docker configuration](docs/team/docker-maintenance.md). |
+
+See the [verification record](docs/team/docker-verification.md) for tested workflows and limitations, the [team handoff](docs/team-handoff.md) for native setup, and the [contributor guide](docs/contributor-guide.md) for code ownership.
+
+## Historical implementation notes
 
 This milestone is **loopback-only and synthetic-data-only**. Do not use real accounts, people, or emergency records, or expose this build to the LAN or internet. The FastAPI service provides Alembic migrations, database health, restricted operator account provisioning, password authentication, revocable browser sessions and server-side authorization. The dashboard uses the real API and displays server-confirmed identity and grants. Operational screens remain disconnected previews; the identity milestone does not satisfy the SRS requirements for incident or household record-level access.
 
@@ -28,14 +156,14 @@ The suites ran using the existing local dependency installations; this run did n
 
 **Outstanding for the final development phase:** shared login throttling and token-based CSRF (exact Origin validation is not the full CSRF protocol), durable and attributable identity audit (identity subset of REACH-REQ-78), HTTPS and trusted proxies, encrypted identity storage and backups, separate key custody, operator evidence for BitLocker or the platform equivalent (identity subset of REACH-REQ-77), and a LAN deployment smoke test. None was verified in the functional run. These gates must pass before deployment beyond loopback. The [proposal](openspec/changes/establish-authentication-foundation/proposal.md) distinguishes these gates from future operational modules, including resource-scoped RBAC (REACH-REQ-76), offline authorization (REACH-REQ-79) and incident history (REACH-REQ-78 and REACH-REQ-80).
 
-## Backend development
+## Backend development (native fallback)
 
 Install Python 3.14 and uv. Use a dedicated PostgreSQL database for local development. Run these commands from the repository root in PowerShell:
 
 ```powershell
 Set-Location backend
 uv sync --locked
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 # Set REACH_DATABASE_URL in .env to your private PostgreSQL connection URL.
 uv run --locked alembic upgrade head
 uv run --locked python -m reach_api
@@ -189,12 +317,12 @@ uv run --locked pytest
 uv run --locked python tests/run_postgres.py .venv/Scripts/python.exe -m pytest
 ```
 
-## Dashboard Development
+## Dashboard development (native fallback)
 
 - Repository: https://github.com/akash-1724/REACH
 - Windows checkout: `C:\Projects\REACH`
 - Dashboard: `dashboard/`
-- Environment: Native Windows with system-wide Git and Node.js LTS (includes npm)
+- Environment: Native Windows with Git and Node.js 26 (includes npm)
 - Stack: React, TypeScript, Vite, Tailwind CSS, and shadcn/ui (Radix, Nova)
 
 ### Setup
